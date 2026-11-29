@@ -441,3 +441,22 @@ Substitui a lista "fim da tarde" acima.
     - ES: "… Apartamento en un condominio residencial a pocos minutos a pie de la playa, para hasta 6 huéspedes, con plaza de garaje, piscina en la azotea y parrilla eléctrica en el balcón, con vista parcial al mar."
 - **(g) Formulário v6 em 390 px:** uma coluna, rótulo "CEP *" e dica legíveis, botão de envio em largura total, sem rolagem lateral.
 - **(c) Página do imóvel → motor da Stays:** coberto pelos testes de reserva de 24/11 (anúncio → datas → checkout da Stays → confirmação → pagamento.f4let.com/r/CODIGO) e pelo teste do Luiz de ponta a ponta (SC01J). Registrado aqui como evidência do item (c).
+
+## 29/11/2026 (tarde) · Política de Privacidade, consentimento de marketing e aviso de cookies
+
+Pedido do Luiz: a 4Let vai rodar anúncios para o site e usar os contatos para marketing. Prazo de guarda dos cadastros: 12 meses. Política traduzida para EN e ES. (O contrato diz que o aviso de privacidade é fornecido pela contratante; registrar o ok do Lucio por escrito.)
+
+- **Política de Privacidade** (página `67eafb6ee3339c6d519fc2ab`, /politica-de-privacidade): mantido o texto do Lucio, com estes acréscimos/ajustes:
+  - Seção 1: e-mail do encarregado corrigido para lucio.risi@vallues.co (estava "vallue.co").
+  - 2.1: dados do cadastro de proprietários (campos do formulário e até 5 fotos). 2.2: cookies e pixels de publicidade (Meta e Google), só com consentimento.
+  - 3: finalidade "analisar os cadastros de imóveis"; marketing passa a citar anúncios on-line, remarketing e envio de ofertas por e-mail/WhatsApp, com consentimento.
+  - 4: execução de contrato e procedimentos preliminares (inclui o cadastro do proprietário); consentimento para marketing e cookies/pixels de publicidade.
+  - 5: FormSubmit e plataformas de publicidade (só com aceite) como destinatários.
+  - 7: cadastros sem parceria eliminados em até 12 meses; dados de marketing até a revogação do consentimento.
+  - 9: reescrita com os 3 tipos de cookie (essenciais, análise, publicidade) e como mudar a escolha.
+  - 10: FormSubmit e plataformas de publicidade entre os serviços que podem estar fora do Brasil.
+  - Linha final "Última atualização: 29 de novembro de 2026". A primeira finalidade, que estava fora da lista, entrou na lista.
+  - **EN e ES** (abas antes vazias; o site mostrava PT): tradução completa. Gerador e textos em `paginas/privacidade-gerar.py` e `paginas/privacidade-{pt,en,es}.html`; backup do PT anterior em `paginas/privacidade-pt-backup-2026-11-29.html`. "Página salva com sucesso"; conferido no site nos 3 idiomas.
+- **Formulário de proprietários v7** (`proprietarios/bloco-proprietarios-v7.html`): caixa opcional e desmarcada "Quero receber novidades e ofertas da 4let Homes por e-mail e WhatsApp. (Opcional)" (EN/ES traduzidos), separada do aceite da política. Vai no e-mail como "Aceite de marketing: Sim/Não" (campo oculto atualizado pela caixa). "Hotsite salvo com sucesso"; conferido no site.
+- **Aviso de cookies** (head_section): texto passa a citar publicidade. PT: "Usamos cookies para o site funcionar, para entender como ele é usado e para mostrar anúncios da 4let. Você escolhe se aceita os cookies de análise e de publicidade." (EN/ES traduzidos). Backup em `identidade/head_section-v27-backup.html`; fonte em `identidade/cookies.html`. "Template saved successfully"; conferido nos 3 idiomas.
+- **Fora do escopo do contrato:** instalar o pixel da Meta/Google (Web Analytics e GA4/GTM estão excluídos). O aviso de cookies já envia o evento `cookie_consent` ao dataLayer, então o pixel pode respeitar a escolha quando for instalado.

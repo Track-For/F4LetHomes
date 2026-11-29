@@ -651,9 +651,9 @@ window.addEventListener("scroll",function(){if(!tick){tick=true;requestAnimation
 (function(){function g(n){var m=document.cookie.match(new RegExp("(?:^|; )"+n+"=([^;]*)"));return m?m[1]:""}
 function s(n,v){var d=new Date();d.setTime(d.getTime()+365*864e5);document.cookie=n+"="+v+";expires="+d.toUTCString()+";path=/;SameSite=Lax"}
 window.dataLayer=window.dataLayer||[];var c=g("ck4l");if(c){window.dataLayer.push({event:"cookie_consent",consent:c});return}
-var L={pt:{t:"Sua privacidade",p:"Usamos cookies para o site funcionar e para entender como ele é usado. Você escolhe se aceita os cookies de análise.",l:"Política de privacidade",ok:"Aceitar todos",no:"Só os essenciais"},
-en:{t:"Your privacy",p:"We use cookies to make the site work and to understand how it is used. You choose whether to allow analytics cookies.",l:"Privacy policy",ok:"Accept all",no:"Essential only"},
-es:{t:"Tu privacidad",p:"Usamos cookies para que el sitio funcione y para entender cómo se usa. Tú eliges si aceptas las cookies de análisis.",l:"Política de privacidad",ok:"Aceptar todas",no:"Solo las esenciales"}};
+var L={pt:{t:"Sua privacidade",p:"Usamos cookies para o site funcionar, para entender como ele é usado e para mostrar anúncios da 4let. Você escolhe se aceita os cookies de análise e de publicidade.",l:"Política de privacidade",ok:"Aceitar todos",no:"Só os essenciais"},
+en:{t:"Your privacy",p:"We use cookies to make the site work, to understand how it is used and to show 4let ads. You choose whether to allow analytics and advertising cookies.",l:"Privacy policy",ok:"Accept all",no:"Essential only"},
+es:{t:"Tu privacidad",p:"Usamos cookies para que el sitio funcione, para entender cómo se usa y para mostrar anuncios de 4let. Tú eliges si aceptas las cookies de análisis y de publicidad.",l:"Política de privacidad",ok:"Aceptar todas",no:"Solo las esenciales"}};
 function init(){if(document.getElementById("ck4l"))return;var lg=(document.documentElement.lang||"pt").slice(0,2).toLowerCase();if(!L[lg])lg="pt";var t=L[lg];
 var b=document.createElement("div");b.id="ck4l";b.setAttribute("role","dialog");b.setAttribute("aria-live","polite");b.setAttribute("aria-label",t.t);
 b.innerHTML='<p class="ck4l-t">'+t.t+'</p><p class="ck4l-p">'+t.p+' <a href="/'+lg+'/politica-de-privacidade">'+t.l+'</a>.</p><div class="ck4l-b"><button type="button" class="ck4l-no">'+t.no+'</button><button type="button" class="ck4l-ok">'+t.ok+'</button></div>';
