@@ -464,4 +464,4 @@ Pedido do Luiz: a 4Let vai rodar anúncios para o site e usar os contatos para m
 ## 29/11/2026 (tarde) · Documentação técnica de entrega
 
 - Documento "4let Homes · Documentação técnica de entrega" no Claude Docs: https://claude.ai/artifact/H3Lnn4WtKYqA4yFjmdUtnD (visão geral, páginas, reserva e pagamento, área do proprietário, privacidade, SEO/e-mail, testes do Anexo I, manutenção, pendências).
-- 7 prints do site em `etapa-final/prints/` (home, busca, anúncio, proprietários, formulário, e-mail de cadastro com 5 fotos, política EN), também inseridos no documento.
+- 11 prints em `etapa-final/prints/` (site: home, busca, anúncio, proprietários, formulário, e-mail de cadastro, política EN, aviso de cookies; painel: head_section, hotsite Proprietários, menu), todos no documento. Documento ampliado: arquitetura (diagrama), contas e acessos, detalhes por página, componentes do head_section, checkout por dentro, campos do formulário, extranet, DNS, método dos testes, passo a passo de manutenção, limitações, histórico e glossário.
