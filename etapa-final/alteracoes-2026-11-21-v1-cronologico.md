@@ -414,3 +414,13 @@ Substitui a lista "fim da tarde" acima.
 - **Extranet:** o Luiz decidiu manter o submenu "Extranet do proprietário" apontando para o painel da Stays (`https://fletho.stays.net/i/`). Cada dono precisa de um usuário do painel para entrar.
 - **Teste (b), busca comparada a 3 imóveis/datas:** o Luiz decidiu EXCLUIR esse teste da homologação (28/11/2026). Como é critério do Anexo I, registrar a exclusão por escrito com o Lucio (cláusula 12.3; WhatsApp ou e-mail servem).
 - **Extranet, revisto à tarde (28/11/2026):** o Lucio ajustou a extranet com o suporte da Stays. O dono entra pelo login normal do site (perfil cadastrado como proprietário), e a extranet aparece com o design do site. A pedido dele, por WhatsApp ("aquele menu adicional e o link por trás, pode sacar fora"), o item "Extranet do proprietário" e o link para `fletho.stays.net/i/` foram REMOVIDOS do menu superior (PT/EN/ES). Em "Proprietários" fica só "Cadastrar imóvel". Conferido no site público: o link para o painel não aparece mais nos três idiomas.
+
+## 29/11/2026 · FormSubmit ativado (Anexo I, item f)
+- Quarentena do Microsoft 365 (Defender) conferida: nenhum e-mail do FormSubmit nos últimos 30 dias. Só há um phishing "BANCO DO BRASIL" (21/11), mantido retido.
+- Novo envio de teste pelo formulário de /pt/proprietarios (dados fictícios, sem fotos, e-mail do proprietário = reservas.br@f4let.com). O FormSubmit respondeu "Check Your Email".
+- O e-mail de ativação (submissions@formsubmit.co) chegou em 12h48 no **Lixo Eletrônico** do reservas.br@f4let.com, não na quarentena. Link de ativação clicado: "Form Activated" para https://www.f4let.com/.
+- Código aleatório do FormSubmit para trocar o e-mail no `action`: `5688824728fd43ad0e65709bbe18b570` (opcional; esconde o e-mail de robôs).
+- FormSubmit marcado como "Não é lixo eletrônico" no Outlook do reservas.br (a ativação e os 2 e-mails do 1º teste foram para a Caixa de Entrada).
+- Formulário passou a usar o código aleatório: `action="https://formsubmit.co/5688824728fd43ad0e65709bbe18b570"` (bloco do hotsite Proprietários; código em `proprietarios/bloco-proprietarios-v5.html`, anterior em `bloco-proprietarios-v4.html`; `form-cadastro.html` atualizado). "Hotsite salvo com sucesso"; conferido no site público em PT/EN/ES.
+- **2º envio de teste** (12h52, com o código): o FormSubmit pede o reCAPTCHA ("Almost There", marcado pelo Luiz), volta para `/pt/proprietarios?enviado=1` com "Cadastro enviado", e o e-mail "Novo cadastro de imóvel - 4let Homes" chegou às 12h54 **direto na Caixa de Entrada** do reservas.br, com todos os campos.
+- **Teste (f):** envio e recebimento OK. Falta só o Lucio fornecer ou aprovar o aviso de privacidade do formulário.
