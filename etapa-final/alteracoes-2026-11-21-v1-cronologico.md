@@ -474,3 +474,11 @@ Pedido do Luiz: a 4Let vai rodar anúncios para o site e usar os contatos para m
 - **Conferido:** o código aparece em PT/EN/ES; no navegador, `google_tag_manager['GTM-KZJXDS2W']` carregado, ordem no `dataLayer`: consent default → gtm.js → cookie_consent. Simulação do consentimento padrão: sem cookie e "essential" → denied; "all" → granted.
 - **Para quem configurar as tags no GTM:** usar as configurações de consentimento nativas das tags do Google (GA4, Google Ads); para o pixel da Meta e outras tags de terceiros, exigir consentimento adicional (`ad_storage`) ou disparar no evento `cookie_consent` com `consent = all`.
 - **Arquivos:** `identidade/gtm.html`; backup anterior em `identidade/head_section-v28-backup.html`. Desfazer = remover as 4 linhas do GTM no topo do head_section e o trecho `if(window.gtag){…}` do aviso de cookies.
+
+## 29/11/2026 (tarde) · GTM também no checkout (pagamento.f4let.com) e evento de compra
+
+- **Verificação anterior:** GTM presente em 160 das 162 páginas checadas (todas as do site PT/EN/ES, login de hóspede e de proprietário, favoritos, busca com datas). Faltava só pagamento.f4let.com, que fica na Vercel e não usa o head_section.
+- **Aviso de cookies (head_section e `identidade/cookies.html`):** a escolha `ck4l` passa a ser gravada para `.f4let.com` (vale em www e em pagamento). Quem já tinha escolhido tem a escolha regravada no domínio inteiro na próxima visita ao site.
+- **Checkout (`pagamento/public/index.html`):** mesmo bloco do GTM com Modo de Consentimento (lê `ck4l`; sem escolha = negado). Não há aviso de cookies no checkout: vale a escolha feita no site.
+- **Evento de compra (`pagamento/public/app.js`):** ao aprovar um pagamento nesta página, `dataLayer.push({event:'purchase', ecommerce:{transaction_id:<id do pagamento MP>, value, currency:'BRL', payment_type:'pix'|'card', items:[{item_id:<código da reserva>, item_name:<acomodação>, price, quantity:1}]}})`. Valor com o desconto do Pix quando for Pix. Dispara uma vez por pagamento (marca no `localStorage`) e não dispara ao abrir uma reserva já paga.
+- Testes do checkout: todos passando (`npm test`).

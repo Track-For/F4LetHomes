@@ -653,8 +653,8 @@ window.addEventListener("scroll",function(){if(!tick){tick=true;requestAnimation
 <script>
 /* banner de cookies (LGPD): grava ck4l=all|essential por 1 ano; "aceitar" também grava acceptCookies (padrão Stays) */
 (function(){function g(n){var m=document.cookie.match(new RegExp("(?:^|; )"+n+"=([^;]*)"));return m?m[1]:""}
-function s(n,v){var d=new Date();d.setTime(d.getTime()+365*864e5);document.cookie=n+"="+v+";expires="+d.toUTCString()+";path=/;SameSite=Lax"}
-window.dataLayer=window.dataLayer||[];var c=g("ck4l");if(c){window.dataLayer.push({event:"cookie_consent",consent:c});return}
+function s(n,v){var d=new Date();d.setTime(d.getTime()+365*864e5);document.cookie=n+"="+v+";expires="+d.toUTCString()+";path=/;SameSite=Lax"+(/(^|\.)f4let\.com$/.test(location.hostname)?";domain=.f4let.com":"")}
+window.dataLayer=window.dataLayer||[];var c=g("ck4l");if(c){s("ck4l",c);window.dataLayer.push({event:"cookie_consent",consent:c});return}
 var L={pt:{t:"Sua privacidade",p:"Usamos cookies para o site funcionar, para entender como ele é usado e para mostrar anúncios da 4let. Você escolhe se aceita os cookies de análise e de publicidade.",l:"Política de privacidade",ok:"Aceitar todos",no:"Só os essenciais"},
 en:{t:"Your privacy",p:"We use cookies to make the site work, to understand how it is used and to show 4let ads. You choose whether to allow analytics and advertising cookies.",l:"Privacy policy",ok:"Accept all",no:"Essential only"},
 es:{t:"Tu privacidad",p:"Usamos cookies para que el sitio funcione, para entender cómo se usa y para mostrar anuncios de 4let. Tú eliges si aceptas las cookies de análisis y de publicidad.",l:"Política de privacidad",ok:"Aceptar todas",no:"Solo las esenciales"}};

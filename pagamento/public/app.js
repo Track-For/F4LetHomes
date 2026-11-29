@@ -112,7 +112,29 @@
     $('summary').innerHTML = html;
   }
 
+  // GTM: evento de compra, uma vez por pagamento aprovado nesta pagina (nao dispara em reserva ja paga)
+  var lastPay = null;
+  function trackPurchase() {
+    if (!lastPay || !resv) return;
+    var key = 'p4l-purchase-' + lastPay.id;
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch (e) {}
+    var pix = lastPay.method === 'bank_transfer';
+    var pc = (cfg && cfg.pixDiscountPercent) || 0;
+    var value = pix && pc > 0 ? Math.round(resv.due * (100 - pc)) / 100 : resv.due;
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ ecommerce: null });
+    window.dataLayer.push({
+      event: 'purchase',
+      ecommerce: {
+        transaction_id: String(lastPay.id), value: value, currency: resv.currency || 'BRL',
+        payment_type: pix ? 'pix' : 'card',
+        items: [{ item_id: resv.code, item_name: resv.listing || 'Reserva', price: value, quantity: 1 }],
+      },
+    });
+  }
+
   function showDone() {
+    trackPurchase();
     clearInterval(pollTimer);
     $('paymentBrick_container').innerHTML = '';
     msg('');
@@ -191,6 +213,7 @@
             .then(function (j) {
               if (j._status === 409 && j.error === 'already_paid') { showDone(); return; }
               if (j._status !== 200 || !j.id) { attemptId = uuid(); msg(T.refused, 'error'); throw new Error(j.error || 'payment_failed'); }
+              lastPay = { id: j.id, method: data.selectedPaymentMethod };
               showStatus(j.id, j.status);
             });
         },
