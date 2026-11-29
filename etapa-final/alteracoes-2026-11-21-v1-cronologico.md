@@ -435,5 +435,9 @@ Substitui a lista "fim da tarde" acima.
   - `/pt|en|es/home`: sem title, description e H1. É a URL vazia que a Stays coloca no sitemap (limitação já registrada em 21/11).
   - `/contact`: sem description. Página do sistema, sem campo de SEO (limitação já registrada).
   - **Grupo PK01J (4let Residencial Santo Antônio, Praia Grande): description vazia nos 3 idiomas.** Corrigível no painel; precisa de um texto sobre o empreendimento.
+  - **Corrigido no mesmo dia:** "Descrição do Endereço" do PK01J (`/i/building/PK01J/setup` → Conteúdo descritivo) preenchida em PT/EN/ES só com fatos do anúncio PK03J (Vila Mirim, poucos minutos a pé da praia, até 6 hóspedes, vaga de garagem, piscina no rooftop, churrasqueira elétrica na varanda, vista parcial para o mar). "Salvo com sucesso"; a meta description aparece no site público nos 3 idiomas.
+    - PT: "4let Residencial Santo Antônio – Vila Mirim, Praia Grande (SP). Apartamento em condomínio residencial a poucos minutos a pé da praia, para até 6 hóspedes, com vaga de garagem, piscina no rooftop e churrasqueira elétrica na varanda, com vista parcial para o mar."
+    - EN: "… Apartment in a residential condominium a few minutes' walk from the beach, for up to 6 guests, with a parking space, rooftop pool and electric barbecue on the balcony, with a partial sea view."
+    - ES: "… Apartamento en un condominio residencial a pocos minutos a pie de la playa, para hasta 6 huéspedes, con plaza de garaje, piscina en la azotea y parrilla eléctrica en el balcón, con vista parcial al mar."
 - **(g) Formulário v6 em 390 px:** uma coluna, rótulo "CEP *" e dica legíveis, botão de envio em largura total, sem rolagem lateral.
 - **(c) Página do imóvel → motor da Stays:** coberto pelos testes de reserva de 24/11 (anúncio → datas → checkout da Stays → confirmação → pagamento.f4let.com/r/CODIGO) e pelo teste do Luiz de ponta a ponta (SC01J). Registrado aqui como evidência do item (c).
