@@ -423,4 +423,5 @@ Substitui a lista "fim da tarde" acima.
 - FormSubmit marcado como "Não é lixo eletrônico" no Outlook do reservas.br (a ativação e os 2 e-mails do 1º teste foram para a Caixa de Entrada).
 - Formulário passou a usar o código aleatório: `action="https://formsubmit.co/5688824728fd43ad0e65709bbe18b570"` (bloco do hotsite Proprietários; código em `proprietarios/bloco-proprietarios-v5.html`, anterior em `bloco-proprietarios-v4.html`; `form-cadastro.html` atualizado). "Hotsite salvo com sucesso"; conferido no site público em PT/EN/ES.
 - **2º envio de teste** (12h52, com o código): o FormSubmit pede o reCAPTCHA ("Almost There", marcado pelo Luiz), volta para `/pt/proprietarios?enviado=1` com "Cadastro enviado", e o e-mail "Novo cadastro de imóvel - 4let Homes" chegou às 12h54 **direto na Caixa de Entrada** do reservas.br, com todos os campos.
-- **Teste (f):** envio e recebimento OK. Falta só o Lucio fornecer ou aprovar o aviso de privacidade do formulário.
+- **3º envio de teste** (página em inglês, /en/proprietarios): reCAPTCHA marcado pelo Luiz, volta com `?enviado=1`, e o e-mail "Novo cadastro de imóvel (EN) - 4let Homes" chegou às 12h56 na Caixa de Entrada, com `Idioma = en` e todos os campos.
+- **Teste (f):** envio e recebimento OK (PT e EN). Falta só o Lucio fornecer ou aprovar o aviso de privacidade do formulário.
