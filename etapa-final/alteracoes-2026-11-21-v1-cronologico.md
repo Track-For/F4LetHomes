@@ -426,3 +426,14 @@ Substitui a lista "fim da tarde" acima.
 - **3º envio de teste** (página em inglês, /en/proprietarios): reCAPTCHA marcado pelo Luiz, volta com `?enviado=1`, e o e-mail "Novo cadastro de imóvel (EN) - 4let Homes" chegou às 12h56 na Caixa de Entrada, com `Idioma = en` e todos os campos.
 - **Teste (f):** envio e recebimento OK (PT e EN). Falta só o Lucio fornecer ou aprovar o aviso de privacidade do formulário.
 - **CEP obrigatório (pedido do Luiz, 29/11):** o campo CEP passou a ser obrigatório ("CEP *", `required`), e o envio só passa com 8 números. A dica deixou de dizer "Opcional" ("Preenche estado, cidade e endereço."; EN: "Brazilian postal code; fills in state, city and address."; ES: "Completa estado, ciudad y dirección."). CEP vazio → campo em vermelho e "Preencha os campos destacados."; CEP incompleto → "Informe o CEP com 8 números." (EN/ES traduzidos). Código em `proprietarios/bloco-proprietarios-v6.html` (anterior: v5). "Hotsite salvo com sucesso"; conferido no site público (vazio e incompleto bloqueiam, nada foi enviado).
+
+## 29/11/2026 (tarde) · Revisão final de testes antes da entrega
+
+- **(f) Formulário com 5 fotos:** envio pela página PT com 5 fotos JPG (1,7 MB no total) e CEP 59090-100. O CEP preencheu estado, cidade e endereço sozinho; as 5 miniaturas apareceram; reCAPTCHA marcado pelo Luiz; mensagem de sucesso. O e-mail chegou às 13h10 na Caixa de Entrada do reservas.br com **5 anexos (1 MB, fotos reduzidas pelo formulário)** e os campos `foto_1` a `foto_5`. Com isso o item (f) está completo, faltando só o aviso de privacidade do Lucio.
+- **(a) Links, nova varredura:** 155 páginas e 1.927 destinos, **nenhum erro** (depois da remoção do submenu e do formulário v6).
+- **(h) SEO, nova checagem (84 URLs: sitemap + páginas principais, PT/EN/ES):** title, description, canonical e H1 presentes em todas, com estas exceções:
+  - `/pt|en|es/home`: sem title, description e H1. É a URL vazia que a Stays coloca no sitemap (limitação já registrada em 21/11).
+  - `/contact`: sem description. Página do sistema, sem campo de SEO (limitação já registrada).
+  - **Grupo PK01J (4let Residencial Santo Antônio, Praia Grande): description vazia nos 3 idiomas.** Corrigível no painel; precisa de um texto sobre o empreendimento.
+- **(g) Formulário v6 em 390 px:** uma coluna, rótulo "CEP *" e dica legíveis, botão de envio em largura total, sem rolagem lateral.
+- **(c) Página do imóvel → motor da Stays:** coberto pelos testes de reserva de 24/11 (anúncio → datas → checkout da Stays → confirmação → pagamento.f4let.com/r/CODIGO) e pelo teste do Luiz de ponta a ponta (SC01J). Registrado aqui como evidência do item (c).
