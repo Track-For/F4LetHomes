@@ -465,3 +465,12 @@ Pedido do Luiz: a 4Let vai rodar anúncios para o site e usar os contatos para m
 
 - Documento "4let Homes · Documentação técnica de entrega" no Claude Docs: https://claude.ai/artifact/H3Lnn4WtKYqA4yFjmdUtnD (visão geral, páginas, reserva e pagamento, área do proprietário, privacidade, SEO/e-mail, testes do Anexo I, manutenção, pendências).
 - 11 prints em `etapa-final/prints/` (site: home, busca, anúncio, proprietários, formulário, e-mail de cadastro, política EN, aviso de cookies; painel: head_section, hotsite Proprietários, menu), todos no documento. Documento ampliado: arquitetura (diagrama), contas e acessos, detalhes por página, componentes do head_section, checkout por dentro, campos do formulário, extranet, DNS, método dos testes, passo a passo de manutenção, limitações, histórico e glossário.
+
+## 29/11/2026 (tarde) · Google Tag Manager instalado (GTM-KZJXDS2W)
+
+- **Pedido do Luiz** (fora do escopo original do contrato, que excluía GA4/GTM). Contêiner `GTM-KZJXDS2W`, no topo do `head_section` (logo depois do comentário da linha 1), em todas as páginas do site.
+- **Modo de Consentimento do Google:** antes de carregar o GTM, o site define o consentimento padrão. Sem escolha ou com "Só os essenciais": `ad_storage`, `ad_user_data`, `ad_personalization` e `analytics_storage` = `denied` (e `ads_data_redaction` ligado). Com `ck4l=all` (visitante já aceitou): `granted`. Ao clicar em "Aceitar todos" no aviso de cookies, o script do aviso envia `gtag('consent','update', … granted)`. O evento `cookie_consent` continua indo para o `dataLayer`.
+- Usado o snippet padrão do GTM, não o `gtag('js', …)` enviado (esse é do gtag.js/GA4 direto). O `<noscript>` do GTM (iframe no `<body>`) não foi instalado: a Stays só oferece o cabeçalho.
+- **Conferido:** o código aparece em PT/EN/ES; no navegador, `google_tag_manager['GTM-KZJXDS2W']` carregado, ordem no `dataLayer`: consent default → gtm.js → cookie_consent. Simulação do consentimento padrão: sem cookie e "essential" → denied; "all" → granted.
+- **Para quem configurar as tags no GTM:** usar as configurações de consentimento nativas das tags do Google (GA4, Google Ads); para o pixel da Meta e outras tags de terceiros, exigir consentimento adicional (`ad_storage`) ou disparar no evento `cookie_consent` com `consent = all`.
+- **Arquivos:** `identidade/gtm.html`; backup anterior em `identidade/head_section-v28-backup.html`. Desfazer = remover as 4 linhas do GTM no topo do head_section e o trecho `if(window.gtag){…}` do aviso de cookies.

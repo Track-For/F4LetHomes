@@ -26,7 +26,7 @@ es:{t:"Tu privacidad",p:"Usamos cookies para que el sitio funcione, para entende
 function init(){if(document.getElementById("ck4l"))return;var lg=(document.documentElement.lang||"pt").slice(0,2).toLowerCase();if(!L[lg])lg="pt";var t=L[lg];
 var b=document.createElement("div");b.id="ck4l";b.setAttribute("role","dialog");b.setAttribute("aria-live","polite");b.setAttribute("aria-label",t.t);
 b.innerHTML='<p class="ck4l-t">'+t.t+'</p><p class="ck4l-p">'+t.p+' <a href="/'+lg+'/politica-de-privacidade">'+t.l+'</a>.</p><div class="ck4l-b"><button type="button" class="ck4l-no">'+t.no+'</button><button type="button" class="ck4l-ok">'+t.ok+'</button></div>';
-document.body.appendChild(b);function close(v){s("ck4l",v);if(v==="all"){s("acceptCookies","true");window.dispatchEvent(new Event("cookieAlertAccept"))}window.dataLayer.push({event:"cookie_consent",consent:v});b.classList.remove("ck4l-on");setTimeout(function(){b.remove()},500)}
+document.body.appendChild(b);function close(v){s("ck4l",v);if(v==="all"){s("acceptCookies","true");window.dispatchEvent(new Event("cookieAlertAccept"));if(window.gtag){gtag("consent","update",{ad_storage:"granted",ad_user_data:"granted",ad_personalization:"granted",analytics_storage:"granted"});gtag("set","ads_data_redaction",false)}}window.dataLayer.push({event:"cookie_consent",consent:v});b.classList.remove("ck4l-on");setTimeout(function(){b.remove()},500)}
 b.querySelector(".ck4l-ok").addEventListener("click",function(){close("all")});b.querySelector(".ck4l-no").addEventListener("click",function(){close("essential")});
 setTimeout(function(){b.classList.add("ck4l-on")},900)}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init()})();
