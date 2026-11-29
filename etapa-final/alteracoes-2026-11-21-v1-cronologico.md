@@ -460,3 +460,8 @@ Pedido do Luiz: a 4Let vai rodar anúncios para o site e usar os contatos para m
 - **Formulário de proprietários v7** (`proprietarios/bloco-proprietarios-v7.html`): caixa opcional e desmarcada "Quero receber novidades e ofertas da 4let Homes por e-mail e WhatsApp. (Opcional)" (EN/ES traduzidos), separada do aceite da política. Vai no e-mail como "Aceite de marketing: Sim/Não" (campo oculto atualizado pela caixa). "Hotsite salvo com sucesso"; conferido no site.
 - **Aviso de cookies** (head_section): texto passa a citar publicidade. PT: "Usamos cookies para o site funcionar, para entender como ele é usado e para mostrar anúncios da 4let. Você escolhe se aceita os cookies de análise e de publicidade." (EN/ES traduzidos). Backup em `identidade/head_section-v27-backup.html`; fonte em `identidade/cookies.html`. "Template saved successfully"; conferido nos 3 idiomas.
 - **Fora do escopo do contrato:** instalar o pixel da Meta/Google (Web Analytics e GA4/GTM estão excluídos). O aviso de cookies já envia o evento `cookie_consent` ao dataLayer, então o pixel pode respeitar a escolha quando for instalado.
+
+## 29/11/2026 (tarde) · Documentação técnica de entrega
+
+- Documento "4let Homes · Documentação técnica de entrega" no Claude Docs: https://claude.ai/artifact/H3Lnn4WtKYqA4yFjmdUtnD (visão geral, páginas, reserva e pagamento, área do proprietário, privacidade, SEO/e-mail, testes do Anexo I, manutenção, pendências).
+- 7 prints do site em `etapa-final/prints/` (home, busca, anúncio, proprietários, formulário, e-mail de cadastro com 5 fotos, política EN), também inseridos no documento.
