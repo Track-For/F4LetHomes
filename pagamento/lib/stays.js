@@ -24,7 +24,7 @@ async function call(method, path, body) {
 // ---------- modo de teste ----------
 const mockDb = {
   reservations: {
-    TESTE1: { _id: 'm1', id: 'TESTE1', type: 'reserved', checkInDate: '2026-12-23', checkOutDate: '2026-12-25', guests: 2, _idlisting: 'L1', price: { currency: 'BRL', _f_total: 933 }, stats: { _f_totalPaid: 0 } },
+    TESTE1: { _id: 'm1', id: 'TESTE1', type: 'reserved', checkInDate: '2026-12-23', checkInTime: '14:00', checkOutDate: '2026-12-25', checkOutTime: '11:00', guests: 2, _idlisting: 'L1', price: { currency: 'BRL', _f_total: 933 }, stats: { _f_totalPaid: 0 } },
     TESTE2: { _id: 'm2', id: 'TESTE2', type: 'booked', checkInDate: '2027-01-10', checkOutDate: '2027-01-12', guests: 1, _idlisting: 'L1', price: { currency: 'BRL', _f_total: 500 }, stats: { _f_totalPaid: 500 } },
     TESTE3: { _id: 'm3', id: 'TESTE3', type: 'booked', checkInDate: '2027-02-01', checkOutDate: '2027-02-04', guests: 2, _idlisting: 'L1', partner: { _id: 'p1', name: 'API expedia' }, partnerCode: '2539590648', price: { currency: 'BRL', _f_total: 700 }, stats: { _f_totalPaid: 0 } },
   },

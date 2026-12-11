@@ -1,0 +1,53 @@
+<script>
+/* Área do hóspede: envia pagamentos pendentes ao checkout da 4let. */
+(function () {
+  var labels = {
+    pt: ['pagar agora', 'pedir cancelamento'],
+    en: ['pay now', 'request cancellation'],
+    es: ['pagar ahora', 'solicitar cancelación']
+  };
+
+  function reservationActions() {
+    var route = location.pathname.match(/^\/customer\/(pt|en|es)\/reservation\/([a-z0-9]{4,16})(?:\/|$)/i);
+    if (!route || !document.body) return;
+    var lang = route[1].toLowerCase();
+    var payUrl = 'https://pagamento.f4let.com/r/' + route[2].toUpperCase() + '?lang=' + lang;
+    var actions = Array.from(document.querySelectorAll('a, button, [role="button"]'));
+    function label(el) {
+      return el.textContent.trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+    var pay = actions.find(function (el) { return label(el) === labels[lang][0] && !el.closest('#pay4l'); });
+    actions.forEach(function (el) {
+      if (label(el) !== labels[lang][1]) return;
+      var panel = el.closest('.alert, .panel');
+      var target = panel && pay && !panel.contains(pay) ? panel : el;
+      if (pay) target.setAttribute('data-f4let-hide-cancellation', '');
+    });
+    if (!pay) {
+      document.querySelectorAll('[data-f4let-hide-cancellation]').forEach(function (el) {
+        el.removeAttribute('data-f4let-hide-cancellation');
+      });
+      return;
+    }
+    if (pay.tagName === 'A' && pay.getAttribute('href') !== payUrl) pay.setAttribute('href', payUrl);
+    pay.dataset.f4letPayUrl = payUrl;
+  }
+
+  window.addEventListener('click', function (event) {
+    var pay = event.target.closest('[data-f4let-pay-url]');
+    if (!pay) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    location.assign(pay.dataset.f4letPayUrl);
+  }, true);
+
+  function start() {
+    reservationActions();
+    new MutationObserver(reservationActions).observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('popstate', reservationActions);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<style>[data-f4let-hide-cancellation]{display:none!important}</style>

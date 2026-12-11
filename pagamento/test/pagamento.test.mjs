@@ -37,6 +37,9 @@ globalThis.fetch = async (url, opts = {}) => {
     const body = JSON.parse(opts.body);
     mpCreated.push({ body, headers: opts.headers });
     const p = mpPayment({ transaction_amount: body.transaction_amount, metadata: body.metadata, external_reference: body.external_reference, payment_method_id: body.payment_method_id, installments: body.installments || 1, status: body.payment_method_id === 'pix' ? 'pending' : 'approved' });
+    if (body.payment_method_id === 'pix') {
+      p.point_of_interaction = { transaction_data: { qr_code: 'pix-copy-code', qr_code_base64: 'cG5n' } };
+    }
     return new Response(JSON.stringify(p), { status: 201 });
   }
   const m = u.pathname.match(/^\/v1\/payments\/(\d+)$/);
@@ -142,10 +145,15 @@ test('pagamento pendente ou recusado não mexe na reserva', async () => {
 test('GET /api/reservation: resumo sem dados pessoais e estados', async () => {
   const a = await call(reservationApi, { query: { code: 'teste1' } });
   assert.equal(a.status, 200);
-  assert.deepEqual(Object.keys(a.body).sort(), ['checkIn', 'checkOut', 'code', 'currency', 'due', 'guests', 'listing', 'paid', 'state', 'total'].sort());
+  assert.deepEqual(Object.keys(a.body).sort(), ['checkIn', 'checkInTime', 'checkOut', 'checkOutTime', 'code', 'currency', 'due', 'guests', 'listing', 'paid', 'state', 'total'].sort());
+  assert.equal(a.body.checkInTime, '14:00');
+  assert.equal(a.body.checkOutTime, '11:00');
   assert.equal(a.body.state, 'payable');
   assert.equal(a.body.due, 933);
-  assert.equal((await call(reservationApi, { query: { code: 'TESTE2' } })).body.state, 'paid');
+  const paid = (await call(reservationApi, { query: { code: 'TESTE2' } })).body;
+  assert.equal(paid.state, 'paid');
+  assert.equal(paid.checkInTime, null);
+  assert.equal(paid.checkOutTime, null);
   assert.equal((await call(reservationApi, { query: { code: 'NAOEXISTE' } })).status, 404);
 });
 
@@ -183,6 +191,8 @@ test('POST /api/process-payment: reserva já paga é recusada', async () => {
 test('Pix: fica pendente; a consulta e o webhook confirmam quando aprovar', async () => {
   const r = await call(processPayment, { method: 'POST', body: { code: 'TESTE1', selectedPaymentMethod: 'bank_transfer', formData: { payment_method_id: 'pix', payer: { email: 'h@exemplo.com' } } } });
   assert.equal(r.body.status, 'pending');
+  assert.equal(r.body.confirmed, false);
+  assert.deepEqual(r.body.pix, { code: 'pix-copy-code', qrImage: 'cG5n' });
   assert.equal(db.reservations.TESTE1.type, 'reserved');
 
   // consulta de outra reserva não vaza o status

@@ -689,3 +689,322 @@ document.addEventListener("DOMContentLoaded",function(){var re=/^\(?(\d{2})\)?\s
 <script>/* checkout: quando só existe uma forma de pagamento, já deixa marcada (clica no bloco .payment-option, como o hóspede faria). Desfazer = apagar esta linha. */(function(){setInterval(function(){var o=document.querySelectorAll("#payment-methods .payment-option");if(o.length!==1)return;var p=o[0];if(p.classList.contains("selected")||p.getAttribute("data-auto4l"))return;var r=p.querySelector("[name='payment_option']");if(r&&r.checked)return;p.setAttribute("data-auto4l","1");p.click()},500)})();</script>
 
 <style>/* menu: itens sem quebrar linha e logo sempre centralizado; em telas médias o menu fica menor para caber à esquerda do logo. Desfazer = apagar esta linha. */html.id4l #topbar .main-nav-menu .navbar-nav>li>a{white-space:nowrap}@media (min-width:992px){html.id4l #topbar>.row{grid-template-columns:1fr auto 1fr!important;column-gap:24px}}@media (min-width:1400px) and (max-width:1599px){html.id4l #topbar .main-nav-menu .navbar-nav{gap:24px}html.id4l #topbar .main-nav-menu .navbar-nav>li>a{letter-spacing:.14em}}@media (min-width:1200px) and (max-width:1399px){html.id4l #topbar{padding-left:24px!important;padding-right:24px!important}html.id4l #topbar .main-nav-menu .navbar-nav{gap:18px}html.id4l #topbar .main-nav-menu .navbar-nav>li>a{letter-spacing:.1em;font-size:11px!important}}@media (min-width:992px) and (max-width:1199px){html.id4l #topbar{padding-left:20px!important;padding-right:20px!important}html.id4l #topbar .main-nav-menu .navbar-nav{gap:12px}html.id4l #topbar .main-nav-menu .navbar-nav>li>a{letter-spacing:.06em;font-size:10px!important}html.id4l #topbar .col-brand img{height:40px!important}}@media (min-width:992px) and (max-width:1199px){html.id4l[lang^=es] #topbar .main-nav-menu .navbar-nav{gap:9px}html.id4l[lang^=es] #topbar .main-nav-menu .navbar-nav>li>a{letter-spacing:.03em;font-size:9.5px!important}}@media (min-width:1200px) and (max-width:1699px){html.id4l[lang^=es] #topbar .main-nav-menu .navbar-nav{gap:14px}html.id4l[lang^=es] #topbar .main-nav-menu .navbar-nav>li>a{letter-spacing:.06em;font-size:10.5px!important}}</style>
+
+<script>
+/* Área do hóspede: envia pagamentos pendentes ao checkout da 4let. */
+(function () {
+  var labels = {
+    pt: ['pagar agora', 'pedir cancelamento'],
+    en: ['pay now', 'request cancellation'],
+    es: ['pagar ahora', 'solicitar cancelación']
+  };
+
+  function reservationActions() {
+    var route = location.pathname.match(/^\/customer\/(pt|en|es)\/reservation\/([a-z0-9]{4,16})(?:\/|$)/i);
+    if (!route || !document.body) return;
+    var lang = route[1].toLowerCase();
+    var payUrl = 'https://pagamento.f4let.com/r/' + route[2].toUpperCase() + '?lang=' + lang;
+    var actions = Array.from(document.querySelectorAll('a, button, [role="button"]'));
+    function label(el) {
+      return el.textContent.trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+    var pay = actions.find(function (el) { return label(el) === labels[lang][0] && !el.closest('#pay4l'); });
+    actions.forEach(function (el) {
+      if (label(el) !== labels[lang][1]) return;
+      var panel = el.closest('.alert, .panel');
+      var target = panel && pay && !panel.contains(pay) ? panel : el;
+      if (pay) target.setAttribute('data-f4let-hide-cancellation', '');
+    });
+    if (!pay) {
+      document.querySelectorAll('[data-f4let-hide-cancellation]').forEach(function (el) {
+        el.removeAttribute('data-f4let-hide-cancellation');
+      });
+      return;
+    }
+    if (pay.tagName === 'A' && pay.getAttribute('href') !== payUrl) pay.setAttribute('href', payUrl);
+    pay.dataset.f4letPayUrl = payUrl;
+  }
+
+  window.addEventListener('click', function (event) {
+    var pay = event.target.closest('[data-f4let-pay-url]');
+    if (!pay) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    location.assign(pay.dataset.f4letPayUrl);
+  }, true);
+
+  function start() {
+    reservationActions();
+    new MutationObserver(reservationActions).observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('popstate', reservationActions);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<style>[data-f4let-hide-cancellation]{display:none!important}</style>
+
+<style>
+/* Stays: oculta a opção única já selecionada para o checkout externo. */
+#booking-checkout-v1 #payment-methods-block[data-f4let-external-payment]{display:none!important}
+</style>
+<script>
+(function () {
+  if (!/^\/customer\/(pt|en|es)\/booking\/?$/i.test(location.pathname)) return;
+  var externalLabels = /cartão de crédito ou pix|credit card or pix|tarjeta de crédito o pix/i;
+
+  function hideSelectedExternalOption() {
+    var block = document.querySelector('#booking-checkout-v1 #payment-methods-block');
+    if (!block) return;
+    var options = block.querySelectorAll('#payment-methods .payment-option');
+    var option = options.length === 1 ? options[0] : null;
+    var radio = option && option.querySelector('input[name="payment_option"]');
+    var selected = option && (option.classList.contains('selected') || (radio && radio.checked));
+    block.toggleAttribute('data-f4let-external-payment', Boolean(selected && externalLabels.test(option.textContent)));
+  }
+
+  document.addEventListener('change', hideSelectedExternalOption);
+  setInterval(hideSelectedExternalOption, 400);
+})();
+</script>
+
+<style>
+/* A etapa de reserva só exibe meios de pagamento processados na própria Stays. */
+html[data-f4let-booking-payment] #booking-checkout-v1 #payment-methods-block:not([data-f4let-show-native-payment]){display:none!important}
+</style>
+<script>
+(function () {
+if (!/^\/customer\/(pt|en|es)\/booking\/?$/i.test(location.pathname)) return;
+var root = document.documentElement;
+var externalLabel = /cartão de crédito ou pix|credit card or pix|tarjeta de crédito o pix/i;
+root.setAttribute('data-f4let-booking-payment', '');
+function updatePaymentBlock() {
+var block = document.querySelector('#booking-checkout-v1 #payment-methods-block');
+if (!block) return;
+var options = block.querySelectorAll('#payment-methods .payment-option');
+var externalOnly = options.length === 1 && externalLabel.test(options[0].textContent);
+block.toggleAttribute('data-f4let-show-native-payment', !externalOnly);
+}
+new MutationObserver(updatePaymentBlock).observe(root, { childList: true, subtree: true, characterData: true });
+updatePaymentBlock();
+})();
+</script>
+
+<style>/* Oculta a tela intermediária desde o carregamento. */
+#pay4l { display: none !important; }
+</style>
+<script>
+(function () {
+function openCheckout() {
+var link = document.querySelector('#pay4l a[href^="https://pagamento.f4let.com/r/"]');
+if (!link) return;
+observer.disconnect();
+location.replace(link.href);
+}
+var observer = new MutationObserver(openCheckout);
+observer.observe(document.documentElement, { childList: true, subtree: true });
+openCheckout();
+})();
+</script>
+
+<script>
+/* Encaminha diretamente o pagamento nativo quando a Stays não informa um canal. */
+(function () {
+var route = location.pathname.match(/^\/customer\/(pt|en|es)\/reservation\/([a-z0-9]{4,16})\/pay\/?$/i);
+if (!route || new URLSearchParams(location.search).get('idchannel') !== '') return;
+location.replace('https://pagamento.f4let.com/r/' + route[2].toUpperCase() + '?lang=' + route[1].toLowerCase());
+})();
+</script>
+
+<style>
+/* A escolha da forma de pagamento acontece no checkout externo. */
+#booking-checkout-v1 #payment-methods-block { display: none !important; }
+</style>
+
+<style>
+/* O aviso de encaminhamento não interrompe a abertura do checkout. */
+[data-f4let-skip-payment-notice] { visibility: hidden !important; }
+body:has([data-f4let-skip-payment-notice]) .modal-backdrop { visibility: hidden !important; }
+</style>
+<script>
+(function () {
+if (!/^\/customer\/(pt|en|es)\/booking\/?$/i.test(location.pathname)) return;
+var noticeTitle = /^(reserva ainda não confirmada|booking (?:is )?not (?:yet )?confirmed(?: yet)?|reserva a[uú]n no confirmada)$/i;
+var dialogs = '[role="dialog"], .modal';
+var handled = new WeakSet();
+function label(element) {
+return element.textContent.trim().replace(/\s+/g, ' ');
+}
+function continueToCheckout() {
+var headings = document.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"]');
+for (var heading of headings) {
+if (!noticeTitle.test(label(heading))) continue;
+var dialog = heading.closest(dialogs);
+if (!dialog || handled.has(dialog) || !dialog.getClientRects().length) continue;
+var buttons = Array.from(dialog.querySelectorAll('button:not([disabled]), [role="button"]'));
+var ok = buttons.find(function (button) { return /^ok$/i.test(label(button)); });
+var cancel = buttons.some(function (button) { return /^(cancelar|cancel)$/i.test(label(button)); });
+if (!ok || !cancel) continue;
+handled.add(dialog);
+dialog.setAttribute('data-f4let-skip-payment-notice', '');
+ok.click();
+return;
+}
+}
+new MutationObserver(continueToCheckout).observe(document.documentElement, {
+childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'aria-hidden']
+});
+continueToCheckout();
+})();
+</script>
+
+<script>
+ /* Encaminha o aviso de pagamento do Bootstrap Dialog usado pela Stays. */
+ (function () {
+var handled = new WeakSet();
+var bookingRoute = /^\/customer\/(pt|en|es)\/booking\/?$/i;
+var pendingNotice = /reserva ainda não confirmada|booking (?:is )?not (?:yet )?confirmed(?: yet)?|reserva a[uú]n no confirmada/i;
+function advancePendingPayment() {
+if (!bookingRoute.test(location.pathname)) return;
+var dialogs = document.querySelectorAll('.bootstrap-dialog.type-info[aria-modal="true"]');
+for (var dialog of dialogs) {
+if (handled.has(dialog) || dialog.hasAttribute('data-f4let-skip-payment-notice')) continue;
+var body = dialog.querySelector('.modal-body');
+var footer = dialog.querySelector('.bootstrap-dialog-footer-buttons');
+if (!body || !footer || !pendingNotice.test(body.textContent.replace(/\s+/g, ' '))) continue;
+var confirm = footer.querySelector('button.btn-info.pull-right:not(:disabled)');
+var cancel = footer.querySelector('button.btn-secondary.pull-left');
+if (!confirm || !cancel || !/^ok$/i.test(confirm.textContent.trim())) continue;
+handled.add(dialog);
+dialog.setAttribute('data-f4let-skip-payment-notice', '');
+confirm.click();
+}
+}
+new MutationObserver(advancePendingPayment).observe(document.documentElement, {
+childList: true, subtree: true, characterData: true, attributes: true,
+attributeFilter: ['aria-modal', 'class', 'disabled']
+});
+advancePendingPayment();
+ })();
+</script>
+
+<!-- Layout da política de cancelamento -->
+<style>
+#maincontent .f4l-cancellation { float:none; width:100%; max-width:1032px; min-height:0!important; margin:0 auto; padding:clamp(32px,6vw,78px) clamp(15px,4vw,38px); color:#2b231d; }
+.f4l-cancellation-nav { display:none!important; }
+#maincontent .f4l-cancellation h1 { margin:0 0 clamp(22px,4vw,40px); font-size:clamp(34px,6vw,66px); font-weight:300; line-height:1.04; letter-spacing:-.035em; }
+.f4l-cancellation .f4l-policy-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.f4l-cancellation .f4l-policy-rule { margin:0; padding:clamp(18px,3vw,30px); border:1px solid #e5d9cc; background:#fffdf9; }
+.f4l-cancellation .f4l-policy-rule:first-child { background:#f2eae0; }
+.f4l-cancellation .f4l-policy-rule h2 { margin:0 0 10px; font-size:clamp(21px,3vw,29px); font-weight:500; line-height:1.15; }
+.f4l-cancellation .f4l-policy-rule p, .f4l-cancellation .f4l-policy-rule p span { margin:0; font-size:17px!important; font-weight:400; line-height:1.55; color:#44372c; }
+.f4l-cancellation .f4l-policy-rule b, .f4l-cancellation .f4l-policy-rule strong { font-weight:600; }
+@media (max-width:650px) {
+  .f4l-cancellation .f4l-policy-grid { grid-template-columns:1fr; }
+  .f4l-cancellation .f4l-policy-rule p, .f4l-cancellation .f4l-policy-rule p span { font-size:16px!important; }
+}
+</style>
+<script>
+(function () {
+  var route = location.pathname.match(/^\/(pt|en|es)\/page\/6a76bb54693dd40759d57741\/?$/i);
+  if (!route) return;
+  var labels = {
+    pt: ['Até 7 dias após a reserva', 'Cancelamento com antecedência', 'Nos 30 dias antes do check-in', 'Não comparecimento'],
+    en: ['Within 7 days of booking', 'Cancellation in advance', 'In the 30 days before check-in', 'No-show'],
+    es: ['Hasta 7 días después de reservar', 'Cancelación con antelación', 'En los 30 días previos al check-in', 'No presentación']
+  };
+  function layout() {
+    var title = document.querySelector('#maincontent h1');
+    if (!title) return;
+    var content = title.parentElement;
+    var paragraphs = Array.from(content.children).filter(function (el) {
+      return el.tagName === 'P' && el.textContent.trim();
+    });
+    if (paragraphs.length !== 4) return;
+    var grid = document.createElement('div');
+    grid.className = 'f4l-policy-grid';
+    paragraphs.forEach(function (paragraph, index) {
+      var heading = document.createElement('h2');
+      heading.textContent = labels[route[1].toLowerCase()][index];
+      var card = document.createElement('section');
+      card.className = 'f4l-policy-rule';
+      paragraph.querySelectorAll('img').forEach(function (img) { img.remove(); });
+      card.append(heading, paragraph);
+      grid.append(card);
+    });
+    Array.from(content.children).forEach(function (el) {
+      if (el.tagName === 'P' && !el.textContent.trim()) el.remove();
+    });
+    content.classList.add('f4l-cancellation');
+    var side = content.previousElementSibling;
+    if (side && !side.textContent.trim() && !side.querySelector('a')) side.classList.add('f4l-cancellation-nav');
+    title.after(grid);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', layout);
+  else layout();
+})();
+</script>
+
+<!-- Orientação das etapas de reserva -->
+<style>
+html.id4l body.__page_booking #booking-checkout-v1:has(.f4l-booking-title)::before{display:none}
+#booking-checkout-v1 .f4l-booking-title{margin:clamp(30px,5vw,56px) 0 8px;font-size:clamp(32px,4vw,50px);font-weight:300;line-height:1.12}
+#booking-checkout-v1 .f4l-booking-lead{margin:0 0 26px;color:var(--muted,#7a6d61);font-size:16px;line-height:1.5}
+#booking-checkout-v1 .f4l-booking-next{flex:1 0 100%;margin:0 0 4px;text-align:right;color:var(--muted,#7a6d61);font-size:14px}
+#booking-checkout-v1 #guest-form .panel-checkout:has(>.panel-body:empty){display:none}
+#booking-checkout-v1 #coupon-content .media-heading::before{content:none!important}
+@media(max-width:767px){#booking-checkout-v1 .f4l-booking-next{text-align:left}}
+</style>
+<script>
+(function () {
+  var route = location.pathname.match(/^\/customer\/(pt|en|es)\/booking\/?$/i);
+  if (!route) return;
+  var copy = {
+    pt: ['Dados da reserva', 'Confira seus dados e aplique um cupom, se tiver.', 'Revisar total da reserva', 'Confira o valor da estadia na próxima etapa.', 'Revise o total da reserva', 'Confira o valor antes de criar a pré-reserva.', 'Criar pré-reserva', 'Em seguida, você poderá revisar a reserva e escolher como pagar.'],
+    en: ['Booking details', 'Check your details and apply a promo code if you have one.', 'Review booking total', 'You will see the stay total in the next step.', 'Review booking total', 'Check the amount before creating the booking request.', 'Create booking request', 'Next, you can review the booking and choose how to pay.'],
+    es: ['Datos de la reserva', 'Revisa tus datos y aplica un cupón si tienes uno.', 'Revisar el total', 'Consulta el precio de la estancia en el siguiente paso.', 'Revisa el total de la reserva', 'Comprueba el importe antes de crear la prerreserva.', 'Crear prerreserva', 'A continuación podrás revisar la reserva y elegir cómo pagar.']
+  }[route[1].toLowerCase()];
+  function visible(el) { return el && el.getClientRects().length > 0; }
+  function setText(el, value) { if (el.textContent !== value) el.textContent = value; }
+  function update() {
+    var root = document.getElementById('booking-checkout-v1');
+    var bar = root && root.querySelector('.bottom-bar');
+    if (!bar) return;
+    var coupon = bar.querySelector('.btn-to-payment-methods');
+    var finalButton = Array.from(bar.querySelectorAll('.payment-implement button, .payment-implement input[type="submit"]')).find(function (el) {
+      var label = (el.value || el.textContent).trim();
+      return visible(el) && /^(reservar|book(?: now)?|reserve(?: now)?|crear prerreserva|criar pré-reserva|create booking request)(?:\s|$|[^a-zÀ-ÿ])/i.test(label);
+    });
+    var finalStep = Boolean(finalButton && !visible(coupon));
+    var title = root.querySelector('.f4l-booking-title');
+    var lead = root.querySelector('.f4l-booking-lead');
+    var next = bar.querySelector('.f4l-booking-next');
+    if (!title) {
+      title = document.createElement('h1');
+      title.className = 'f4l-booking-title';
+      lead = document.createElement('p');
+      lead.className = 'f4l-booking-lead';
+      root.prepend(title, lead);
+    }
+    if (!next) {
+      next = document.createElement('p');
+      next.className = 'f4l-booking-next';
+      bar.prepend(next);
+    }
+    setText(title, copy[finalStep ? 4 : 0]);
+    setText(lead, copy[finalStep ? 5 : 1]);
+    var hideNext = !finalStep && !visible(coupon);
+    if (next.hidden !== hideNext) next.hidden = hideNext;
+    setText(next, copy[finalStep ? 7 : 3]);
+    if (visible(coupon)) setText(coupon, copy[2]);
+    if (finalStep) {
+      if (finalButton.tagName === 'INPUT') finalButton.value = copy[6];
+      else setText(finalButton, copy[6]);
+    }
+  }
+  new MutationObserver(update).observe(document.documentElement, {
+    childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden']
+  });
+  update();
+})();
+</script>

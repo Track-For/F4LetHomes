@@ -1,5 +1,5 @@
 // Resumo da reserva para a página de pagamento. Não expõe dados pessoais do hóspede:
-// só acomodação, datas, número de hóspedes e o valor em aberto.
+// só acomodação, datas, horários, número de hóspedes e o valor em aberto.
 import { handler, send, reservationCode } from '../lib/http.js';
 import { payableReservation, stays, listingTitle } from '../lib/stays.js';
 
@@ -18,7 +18,9 @@ export default handler(['GET'], async (req, res) => {
     state, // payable | paid | unavailable | channel
     listing,
     checkIn: r.checkInDate,
+    checkInTime: r.checkInTime || null,
     checkOut: r.checkOutDate,
+    checkOutTime: r.checkOutTime || null,
     guests: r.guests,
     currency,
     total,

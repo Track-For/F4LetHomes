@@ -74,3 +74,11 @@ h1 { font-weight: 300; font-size: clamp(30px, 5vw, 44px); line-height: 1.1; marg
 .btn:hover { opacity: .88; }
 
 .foot { text-align: center; color: var(--muted); font-size: 13px; padding: 0 16px 40px; }
+
+#review h2, #pix-instructions h2 { margin: 0 0 12px; font-size: 22px; font-weight: 400; }
+#review h3 { margin: 16px 0 6px; font-size: 16px; font-weight: 500; }
+#review p[data-i18n="checkInInstructions"] { margin: 0 0 16px; color: var(--muted); }
+#pix-instructions img, #pix-instructions label { display: block; margin-bottom: 12px; }
+#pix-code { width: 100%; padding: 8px; border: 1px solid var(--line); font: inherit; }
+button.btn { border: 0; cursor: pointer; font-family: inherit; }
+button.btn:disabled { opacity: .6; cursor: wait; }

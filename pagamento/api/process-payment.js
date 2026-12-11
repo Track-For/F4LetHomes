@@ -70,8 +70,13 @@ export default handler(['POST'], async (req, res) => {
   const p = await mp.createPayment(body, key);
 
   // Cartão aprovado na hora: já confirma a reserva (o webhook faria o mesmo, sem duplicar).
+  let confirmed = false;
   if (p.status === 'approved') {
-    try { await confirmPayment(p.id, { payment: p }); } catch (e) { console.error('confirm-sync', p.id, e.message); }
+    try { confirmed = (await confirmPayment(p.id, { payment: p })).recorded; } catch (e) { console.error('confirm-sync', p.id, e.message); }
   }
-  send(res, 200, { id: String(p.id), status: p.status, statusDetail: p.status_detail });
+  const pix = p.point_of_interaction?.transaction_data;
+  const instructions = body.payment_method_id === 'pix' && pix?.qr_code && pix?.qr_code_base64
+    ? { code: pix.qr_code, qrImage: pix.qr_code_base64 }
+    : undefined;
+  send(res, 200, { id: String(p.id), status: p.status, statusDetail: p.status_detail, confirmed, pix: instructions });
 });

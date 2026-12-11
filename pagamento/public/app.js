@@ -9,6 +9,14 @@
 
   var T = {
     pt: {
+      reviewTitle: 'Revise sua reserva',
+      checkInInstructionsTitle: 'Instruções de check-in',
+      checkInInstructions: 'Informe seu horário de chegada à 4let Homes e confira se seus dados de contato estão corretos. Se precisar chegar fora do horário combinado, avise a Central de Reservas ou o concierge com antecedência. O link para o check-in online é enviado após a confirmação do pagamento integral.',
+      policy: 'Política de cancelamento',
+      continuePayment: 'Continuar para pagamento',
+      pixCode: 'Pix copia e cola',
+      confirming: 'Pagamento aprovado. Estamos confirmando sua reserva na Stays.',
+      waitingPayment: 'Aguardando a aprovação do pagamento.',
       secure: 'Pagamento seguro', title: 'Pagamento da reserva',
       lead: 'Confira os dados e escolha como pagar. A reserva é confirmada assim que o pagamento for aprovado.',
       testMode: 'Modo de teste: nenhum valor real será cobrado.',
@@ -28,6 +36,14 @@
       retry: 'Tentar outra forma de pagamento',
     },
     en: {
+      reviewTitle: 'Review your booking',
+      checkInInstructionsTitle: 'Check-in instructions',
+      checkInInstructions: 'Let 4let Homes know when you expect to arrive and check that your contact details are correct. If you need to arrive outside the agreed time, contact the reservations team or concierge in advance. We send the online check-in link after confirming full payment.',
+      policy: 'Cancellation policy',
+      continuePayment: 'Continue to payment',
+      pixCode: 'Pix copy and paste',
+      confirming: 'Payment approved. We are confirming your booking.',
+      waitingPayment: 'Waiting for payment approval.',
       secure: 'Secure payment', title: 'Booking payment',
       lead: 'Check the details and choose how to pay. Your booking is confirmed as soon as the payment is approved.',
       testMode: 'Test mode: no real money will be charged.',
@@ -47,6 +63,14 @@
       retry: 'Try another payment method',
     },
     es: {
+      reviewTitle: 'Revisa tu reserva',
+      checkInInstructionsTitle: 'Instrucciones de check-in',
+      checkInInstructions: 'Informa a 4let Homes de tu hora de llegada y comprueba que tus datos de contacto sean correctos. Si necesitas llegar fuera del horario acordado, avisa con antelación a la Central de Reservas o al conserje. Recibirás el enlace para el check-in en línea después de que se confirme el pago completo.',
+      policy: 'Política de cancelación',
+      continuePayment: 'Continuar al pago',
+      pixCode: 'Código Pix para copiar',
+      confirming: 'Pago aprobado. Estamos confirmando tu reserva.',
+      waitingPayment: 'Estamos esperando la aprobación del pago.',
       secure: 'Pago seguro', title: 'Pago de la reserva',
       lead: 'Revisa los datos y elige cómo pagar. La reserva se confirma en cuanto se apruebe el pago.',
       testMode: 'Modo de prueba: no se cobrará ningún valor real.',
@@ -96,14 +120,14 @@
   var m = location.pathname.match(/\/r\/([A-Za-z0-9]{4,16})\/?$/);
   var code = (m ? m[1] : params.get('r') || '').toUpperCase();
 
-  var cfg, resv, bricks, paymentBrick, statusBrick, pollTimer;
+  var cfg, resv, bricks, paymentBrick, pollTimer;
 
   function renderSummary(r) {
     var n = nights(r.checkIn, r.checkOut);
     var html = '<h2>' + esc(r.listing || T.reservation) + '</h2>' +
       '<div class="code">' + esc(T.reservation) + ' ' + esc(r.code) + '</div><dl>' +
-      '<div class="row"><dt>' + T.checkin + '</dt><dd>' + esc(date(r.checkIn)) + '</dd></div>' +
-      '<div class="row"><dt>' + T.checkout + '</dt><dd>' + esc(date(r.checkOut)) + (n > 0 ? ' · ' + esc(T.nights(n)) : '') + '</dd></div>' +
+      '<div class="row"><dt>' + T.checkin + '</dt><dd>' + esc(date(r.checkIn)) + (r.checkInTime ? ' · ' + esc(r.checkInTime) : '') + '</dd></div>' +
+      '<div class="row"><dt>' + T.checkout + '</dt><dd>' + esc(date(r.checkOut)) + (r.checkOutTime ? ' · ' + esc(r.checkOutTime) : '') + (n > 0 ? ' · ' + esc(T.nights(n)) : '') + '</dd></div>' +
       '<div class="row"><dt>' + T.guests + '</dt><dd>' + esc(r.guests) + '</dd></div>' +
       (r.paid > 0 ? '<div class="row"><dt>' + T.paid + '</dt><dd>' + esc(money(r.paid, r.currency)) + '</dd></div>' : '') +
       '</dl><div class="total"><span>' + T.due + '</span><strong>' + esc(money(Math.max(r.due, 0), r.currency)) + '</strong></div>';
@@ -137,6 +161,8 @@
     trackPurchase();
     clearInterval(pollTimer);
     $('paymentBrick_container').innerHTML = '';
+    $('pix-instructions').hidden = true;
+    $('statusScreenBrick_container').hidden = true;
     msg('');
     $('done').hidden = false;
   }
@@ -157,25 +183,39 @@
       if (++tries > 360) return clearInterval(pollTimer); // 30 min
       getJson('/api/payment-status?code=' + encodeURIComponent(code) + '&id=' + encodeURIComponent(paymentId))
         .then(function (s) {
-          if (s.status === 'approved') showDone();
-          else if (['rejected', 'cancelled', 'refunded', 'charged_back'].indexOf(s.status) >= 0) { clearInterval(pollTimer); msg(T.refused, 'error'); retryButton(); }
+          if (s.status === 'approved' && s.confirmed) showDone();
+          else if (s.status === 'approved') { $('pix-instructions').hidden = true; msg(T.confirming); }
+          else if (['rejected', 'cancelled', 'refunded', 'charged_back'].indexOf(s.status) >= 0) { clearInterval(pollTimer); $('pix-instructions').hidden = true; msg(T.refused, 'error'); retryButton(); }
         })
         .catch(function () {});
     }, 5000);
   }
 
-  function showStatus(paymentId, status) {
-    if (paymentBrick) { try { paymentBrick.unmount(); } catch (e) {} }
-    $('paymentBrick_container').innerHTML = '';
-    if (status === 'approved') return showDone();
-    bricks.create('statusScreen', 'statusScreenBrick_container', {
-      initialization: { paymentId: paymentId },
-      customization: { visual: { hideStatusDetails: false, hideTransactionDate: false, style: { theme: 'default' } } },
-      callbacks: { onReady: function () {}, onError: function (e) { console.error(e); } },
-    }).then(function (b) { statusBrick = b; });
-    if (status === 'rejected' || status === 'cancelled') { msg(T.refused, 'error'); retryButton(); return; }
-    msg(T.waitingPix);
-    poll(paymentId);
+  function showStatus(payment) {
+    var status = payment.status;
+    if (paymentBrick) Promise.resolve(paymentBrick.unmount()).catch(console.error);
+    $('paymentBrick_container').hidden = true;
+    if (status === 'rejected' || status === 'cancelled') {
+      msg(T.refused, 'error');
+      retryButton();
+      return;
+    }
+    if (status === 'approved') {
+      if (payment.confirmed) { showDone(); return; }
+      msg(T.confirming);
+    } else if (payment.pix) {
+      $('pix-qr').src = 'data:image/png;base64,' + payment.pix.qrImage;
+      $('pix-code').value = payment.pix.code;
+      $('pix-instructions').hidden = false;
+      msg(T.waitingPix);
+    } else {
+      msg(T.waitingPayment);
+      bricks.create('statusScreen', 'statusScreenBrick_container', {
+        initialization: { paymentId: payment.id },
+        callbacks: { onReady: function () {}, onError: console.error },
+      }).catch(console.error);
+    }
+    poll(payment.id);
   }
 
   function mountPayment() {
@@ -214,7 +254,7 @@
               if (j._status === 409 && j.error === 'already_paid') { showDone(); return; }
               if (j._status !== 200 || !j.id) { attemptId = uuid(); msg(T.refused, 'error'); throw new Error(j.error || 'payment_failed'); }
               lastPay = { id: j.id, method: data.selectedPaymentMethod };
-              showStatus(j.id, j.status);
+              showStatus(j);
             });
         },
       },
@@ -237,8 +277,21 @@
         if (resv.state === 'paid') { msg(T.alreadyPaid, 'ok'); return; }
         if (resv.state === 'channel') { msg(T.channel, 'error'); return; }
         if (resv.state !== 'payable') { msg(T.unavailable, 'error'); return; }
-        bricks = new window.MercadoPago(cfg.publicKey, { locale: LOCALE }).bricks();
-        return mountPayment();
+        $('policy').href = new URL('/' + lang + '/page/6a76bb54693dd40759d57741', cfg.siteUrl || 'https://www.f4let.com');
+        $('review').hidden = false;
+        $('continue-payment').addEventListener('click', async function () {
+          this.disabled = true;
+          msg('');
+          try {
+            bricks = new window.MercadoPago(cfg.publicKey, { locale: LOCALE }).bricks();
+            await mountPayment();
+            $('review').hidden = true;
+          } catch (e) {
+            console.error(e);
+            this.disabled = false;
+            msg(T.loadError, 'error');
+          }
+        });
       })
       .catch(function (e) { console.error(e); msg(T.loadError, 'error'); });
   }
