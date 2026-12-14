@@ -9,11 +9,9 @@
 
   var T = {
     pt: {
-      reviewTitle: 'Revise sua reserva',
       checkInInstructionsTitle: 'Instruções de check-in',
       checkInInstructions: 'Informe seu horário de chegada à 4let Homes e confira se seus dados de contato estão corretos. Se precisar chegar fora do horário combinado, avise a Central de Reservas ou o concierge com antecedência. O link para o check-in online é enviado após a confirmação do pagamento integral.',
       policy: 'Política de cancelamento',
-      continuePayment: 'Continuar para pagamento',
       pixCode: 'Pix copia e cola',
       confirming: 'Pagamento aprovado. Estamos confirmando sua reserva na Stays.',
       waitingPayment: 'Aguardando a aprovação do pagamento.',
@@ -40,11 +38,9 @@
       refunded: 'Este pagamento chegou depois que a pré-reserva foi cancelada e foi devolvido integralmente. Se ainda quiser essas datas, faça uma nova reserva no site.',
     },
     en: {
-      reviewTitle: 'Review your booking',
       checkInInstructionsTitle: 'Check-in instructions',
       checkInInstructions: 'Let 4let Homes know when you expect to arrive and check that your contact details are correct. If you need to arrive outside the agreed time, contact the reservations team or concierge in advance. We send the online check-in link after confirming full payment.',
       policy: 'Cancellation policy',
-      continuePayment: 'Continue to payment',
       pixCode: 'Pix copy and paste',
       confirming: 'Payment approved. We are confirming your booking.',
       waitingPayment: 'Waiting for payment approval.',
@@ -71,11 +67,9 @@
       refunded: 'This payment arrived after the pre-booking was cancelled and has been fully refunded. If you still want these dates, please make a new booking on the website.',
     },
     es: {
-      reviewTitle: 'Revisa tu reserva',
       checkInInstructionsTitle: 'Instrucciones de check-in',
       checkInInstructions: 'Informa a 4let Homes de tu hora de llegada y comprueba que tus datos de contacto sean correctos. Si necesitas llegar fuera del horario acordado, avisa con antelación a la Central de Reservas o al conserje. Recibirás el enlace para el check-in en línea después de que se confirme el pago completo.',
       policy: 'Política de cancelación',
-      continuePayment: 'Continuar al pago',
       pixCode: 'Código Pix para copiar',
       confirming: 'Pago aprobado. Estamos confirmando tu reserva.',
       waitingPayment: 'Estamos esperando la aprobación del pago.',
@@ -260,6 +254,7 @@
 
   function showStatus(payment) {
     var status = payment.status;
+    $('review').hidden = true;
     if (paymentBrick) Promise.resolve(paymentBrick.unmount()).catch(console.error);
     $('paymentBrick_container').hidden = true;
     if (status === 'rejected' || status === 'cancelled') {
@@ -350,20 +345,15 @@
         $('review').hidden = false;
         startCountdown();
         if (expired) return;
-        $('continue-payment').addEventListener('click', async function () {
-          if (expired) return;
-          this.disabled = true;
-          msg('');
-          try {
-            bricks = new window.MercadoPago(cfg.publicKey, { locale: LOCALE }).bricks();
-            await mountPayment();
-            $('review').hidden = true;
-          } catch (e) {
-            console.error(e);
-            this.disabled = false;
-            msg(T.loadError, 'error');
-          }
-        });
+        // Revisão e pagamento na mesma tela (14/12/2026): as instruções de check-in e a política ficam acima
+        // das formas de pagamento, sem o clique extra em "Continuar para pagamento". O contador já está correndo.
+        try {
+          bricks = new window.MercadoPago(cfg.publicKey, { locale: LOCALE }).bricks();
+          mountPayment().catch(function (e) { console.error(e); msg(T.loadError, 'error'); });
+        } catch (e) {
+          console.error(e);
+          msg(T.loadError, 'error');
+        }
       })
       .catch(function (e) { console.error(e); msg(T.loadError, 'error'); });
   }
