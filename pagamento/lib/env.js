@@ -23,7 +23,12 @@ export function env() {
     publicBaseUrl: (process.env.PUBLIC_BASE_URL || 'https://pagamento.f4let.com').replace(/\/+$/, ''),
     siteUrl: (process.env.SITE_URL || 'https://www.f4let.com').replace(/\/+$/, ''),
     maxInstallments: Math.min(num('MAX_INSTALLMENTS', 3), 12),
-    pixExpirationMinutes: num('PIX_EXPIRATION_MINUTES', 30),
+    // O Mercado Pago só aceita vencimento de Pix entre 30 minutos e 30 dias. Abaixo de 30 o pagamento é recusado,
+    // por isso o valor nunca fica menor que 30. O prazo de 15 minutos do Lucio é o PAYMENT_WINDOW_MINUTES abaixo.
+    pixExpirationMinutes: Math.max(num('PIX_EXPIRATION_MINUTES', 30), 30),
+    // Prazo para pagar a pré-reserva (Stays: "Processos de reserva não finalizados", 15 min desde 14/12/2026).
+    // A página mostra o contador; quem cancela a reserva é a Stays.
+    paymentWindowMinutes: num('PAYMENT_WINDOW_MINUTES', 15),
     // Desconto no Pix, em %, sobre o valor em aberto (decisão do Lucio em 24/11/2026: 5%). 0 desliga.
     pixDiscountPercent: pct('PIX_DISCOUNT_PERCENT', 5),
     statementDescriptor: (process.env.STATEMENT_DESCRIPTOR || '4LETHOMES').slice(0, 13),

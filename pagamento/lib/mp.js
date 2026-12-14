@@ -28,6 +28,10 @@ export const mp = {
   createPayment: (payload, idempotencyKey) =>
     call('POST', '/v1/payments', payload, { 'X-Idempotency-Key': idempotencyKey || crypto.randomUUID() }),
   getPayment: (id) => call('GET', `/v1/payments/${encodeURIComponent(id)}`),
+  // Cancela um Pix ainda pendente (o QR Code deixa de valer).
+  cancelPayment: (id) => call('PUT', `/v1/payments/${encodeURIComponent(id)}`, { status: 'cancelled' }),
+  // Devolução integral. A chave fixa por pagamento evita devolver duas vezes.
+  refundPayment: (id) => call('POST', `/v1/payments/${encodeURIComponent(id)}/refunds`, {}, { 'X-Idempotency-Key': `refund-${id}` }),
 };
 
 // Confere a assinatura x-signature dos webhooks do Mercado Pago.

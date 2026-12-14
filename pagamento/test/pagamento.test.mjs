@@ -15,12 +15,15 @@ const reservationApi = (await import('../api/reservation.js')).default;
 const webhook = (await import('../api/webhook-mp.js')).default;
 const statusApi = (await import('../api/payment-status.js')).default;
 const { env } = await import('../lib/env.js');
+const configApi = (await import('../api/config.js')).default;
 
 // ---------- dublês ----------
 const db = stays._mockDb;
 const fresh = structuredClone(db);
 let mpPayments = {};
 let mpCreated = [];
+let mpRefunds = [];
+let mpCancels = [];
 let mpNext = 1000;
 
 function mpPayment(over = {}) {
@@ -42,7 +45,18 @@ globalThis.fetch = async (url, opts = {}) => {
     }
     return new Response(JSON.stringify(p), { status: 201 });
   }
+  const rf = u.pathname.match(/^\/v1\/payments\/(\d+)\/refunds$/);
+  if (opts.method === 'POST' && rf && mpPayments[rf[1]]) {
+    mpRefunds.push({ id: rf[1], headers: opts.headers });
+    mpPayments[rf[1]].status = 'refunded';
+    return new Response(JSON.stringify({ id: 1, payment_id: Number(rf[1]), status: 'approved' }), { status: 201 });
+  }
   const m = u.pathname.match(/^\/v1\/payments\/(\d+)$/);
+  if (opts.method === 'PUT' && m && mpPayments[m[1]]) {
+    mpCancels.push(m[1]);
+    Object.assign(mpPayments[m[1]], JSON.parse(opts.body));
+    return new Response(JSON.stringify(mpPayments[m[1]]), { status: 200 });
+  }
   if (m && mpPayments[m[1]]) return new Response(JSON.stringify(mpPayments[m[1]]), { status: 200 });
   return new Response('{"message":"not found"}', { status: 404 });
 };
@@ -62,7 +76,11 @@ beforeEach(() => {
   Object.assign(db, structuredClone(fresh));
   mpPayments = {};
   mpCreated = [];
+  mpRefunds = [];
+  mpCancels = [];
   delete process.env.MP_WEBHOOK_SECRET;
+  delete process.env.PIX_EXPIRATION_MINUTES;
+  delete process.env.PAYMENT_WINDOW_MINUTES;
 });
 
 // ---------- montagem do pagamento ----------
@@ -233,4 +251,65 @@ test('assinatura: rejeita v1 de outro segredo', () => {
   const ts = '1704908010';
   const v1 = crypto.createHmac('sha256', 'outro').update(`id:123;request-id:r;ts:${ts};`).digest('hex');
   assert.equal(validWebhookSignature({ signature: `ts=${ts},v1=${v1}`, requestId: 'r', dataId: '123', secret: 'segredo' }), false);
+});
+
+// ---------- prazo de 15 minutos da pré-reserva (14/12/2026) ----------
+test('Pix: vencimento nunca abaixo de 30 min (mínimo do Mercado Pago), mesmo se configurado para 15', () => {
+  process.env.PIX_EXPIRATION_MINUTES = '15';
+  const now = Date.UTC(2026, 10, 22, 23, 0, 0);
+  const body = buildPayment({ code: 'TESTE1', due: 933, method: 'bank_transfer', cfg: env(), now, form: { payment_method_id: 'pix', payer: { email: 'a@b.com' } } });
+  assert.equal(body.date_of_expiration, '2026-11-22T20:30:00.000-03:00');
+});
+
+test('GET /api/config: prazo para pagar de 15 min, configurável', async () => {
+  assert.equal((await call(configApi)).body.paymentWindowMinutes, 15);
+  process.env.PAYMENT_WINDOW_MINUTES = '20';
+  assert.equal((await call(configApi)).body.paymentWindowMinutes, 20);
+});
+
+test('pagamento aprovado depois que a Stays cancelou a pré-reserva: devolve inteiro e não lança na reserva', async () => {
+  db.reservations.TESTE1.type = 'canceled';
+  const p = mpPayment();
+  const r = await confirmPayment(String(p.id));
+  assert.equal(r.recorded, false);
+  assert.equal(r.refunded, true);
+  assert.equal(mpRefunds.length, 1);
+  assert.equal(mpRefunds[0].headers['X-Idempotency-Key'], `refund-${p.id}`);
+  assert.equal((db.payments.TESTE1 || []).length, 0);
+  assert.equal(db.reservations.TESTE1.type, 'canceled');
+  // o webhook repetido não devolve de novo (o pagamento já está "refunded")
+  const w = await call(webhook, { method: 'POST', query: { 'data.id': String(p.id), type: 'payment' }, body: { type: 'payment' } });
+  assert.equal(w.status, 200);
+  assert.equal(mpRefunds.length, 1);
+});
+
+test('Pix pago depois dos 15 min, mas antes de a Stays cancelar: a reserva é confirmada', async () => {
+  const r = await call(processPayment, { method: 'POST', body: { code: 'TESTE1', selectedPaymentMethod: 'bank_transfer', formData: { payment_method_id: 'pix', payer: { email: 'h@exemplo.com' } } } });
+  mpPayments[r.body.id].status = 'approved';
+  const s = await call(statusApi, { query: { code: 'TESTE1', id: r.body.id } });
+  assert.equal(s.body.confirmed, true);
+  assert.equal(mpRefunds.length, 0);
+  assert.equal(db.reservations.TESTE1.type, 'booked');
+});
+
+test('Pix pendente e pré-reserva cancelada: a consulta cancela o Pix no Mercado Pago', async () => {
+  const r = await call(processPayment, { method: 'POST', body: { code: 'TESTE1', selectedPaymentMethod: 'bank_transfer', formData: { payment_method_id: 'pix', payer: { email: 'h@exemplo.com' } } } });
+  db.reservations.TESTE1.type = 'canceled';
+  const s = await call(statusApi, { query: { code: 'TESTE1', id: r.body.id } });
+  assert.equal(s.status, 200);
+  assert.equal(s.body.expired, true);
+  assert.equal(s.body.status, 'cancelled');
+  assert.deepEqual(mpCancels, [r.body.id]);
+  assert.equal(mpPayments[r.body.id].status, 'cancelled');
+  // e não dá para gerar outro pagamento para a reserva cancelada
+  const again = await call(processPayment, { method: 'POST', body: { code: 'TESTE1', selectedPaymentMethod: 'bank_transfer', formData: { payment_method_id: 'pix', payer: { email: 'h@exemplo.com' } } } });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.error, 'reservation_unavailable');
+});
+
+test('Pix pendente com a pré-reserva ainda aberta: nada é cancelado', async () => {
+  const r = await call(processPayment, { method: 'POST', body: { code: 'TESTE1', selectedPaymentMethod: 'bank_transfer', formData: { payment_method_id: 'pix', payer: { email: 'h@exemplo.com' } } } });
+  const s = await call(statusApi, { query: { code: 'TESTE1', id: r.body.id } });
+  assert.equal(s.body.status, 'pending');
+  assert.equal(mpCancels.length, 0);
 });

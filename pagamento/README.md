@@ -95,7 +95,14 @@ Mercado Pago → Suas integrações → VLC-F4LET → **Webhooks** → Configura
 - Pix com 5% de desconto (`PIX_DISCOUNT_PERCENT`). O hóspede paga 95%; na Stays o lançamento quita o valor cheio e o desconto
   entra somado à taxa do MP (`_f_fee`), com a descrição "pago R$ X, desconto de R$ Y somado à taxa". Assim o saldo da reserva zera
   e o valor líquido (valor − taxa) bate com o que entrou na conta.
-- Pré-reserva não paga expira em 24 h (configurado na Stays).
+- Pré-reserva não paga expira em **15 minutos** (Stays, desde 14/12/2026; a Stays confere a cada 15 min, então a reserva cai entre 15 e 30 min).
+  - A página mostra o contador "Tempo para pagar" (`PAYMENT_WINDOW_MINUTES`, padrão 15). A API da Stays só dá a **data** de criação da
+    reserva, sem hora, então o contador começa quando o hóspede abre a página (logo depois de reservar) e continua se ele recarregar.
+    Ao zerar, a página esconde o pagamento e mostra o aviso com o botão "Voltar ao site".
+  - O Pix vence em 30 min no Mercado Pago, que **não aceita menos de 30** (`PIX_EXPIRATION_MINUTES` abaixo de 30 vira 30).
+  - Pix pendente com a reserva já cancelada pela Stays: a consulta da página **cancela o Pix** no MP.
+  - Pagamento aprovado com a reserva já cancelada: **devolução integral automática** no MP (chave `refund-<id>`, sem devolver duas vezes),
+    sem lançar nada na Stays. Pago depois dos 15 min mas antes de a Stays cancelar: a reserva é confirmada normalmente.
 
 ## A confirmar no primeiro teste real
 - Se a reserva feita no site sem canal de pagamento nasce como `reserved` (pré-reserva) e se a Stays

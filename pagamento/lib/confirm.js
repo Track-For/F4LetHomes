@@ -7,6 +7,9 @@ import { stays } from './stays.js';
 import { env } from './env.js';
 import { todayBR } from './http.js';
 
+// Estados em que a reserva ainda existe e pode receber o pagamento (os mesmos de lib/stays.js).
+const OPEN = ['reserved', 'booked', 'contract'];
+
 const tag = (paymentId) => `MP ${paymentId}`;
 const isOurs = (p, paymentId) => String(p?.name || '').includes(tag(paymentId)) || String(p?.desc || '').includes(tag(paymentId));
 
@@ -37,6 +40,18 @@ export async function confirmPayment(paymentId, { payment } = {}) {
   if (p.currency_id && p.currency_id !== 'BRL') {
     console.error('moeda inesperada', p.id, p.currency_id);
     return result;
+  }
+
+  // Pré-reserva cancelada pela Stays (prazo de 15 min vencido) antes de o pagamento chegar: as datas já foram
+  // liberadas, então o pagamento é devolvido inteiro, como promete a Política de Cancelamento.
+  const current = await stays.getReservation(code);
+  if (!current || !OPEN.includes(current.type)) {
+    const already = (await stays.listPayments(code)).some((x) => isOurs(x, p.id));
+    if (!already) {
+      await mp.refundPayment(p.id);
+      console.log('devolvido', p.id, code, current ? current.type : 'reserva não encontrada');
+      return { ...result, refunded: true };
+    }
   }
 
   const existing = (await stays.listPayments(code)).filter((x) => isOurs(x, p.id));

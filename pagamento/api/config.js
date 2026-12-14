@@ -9,6 +9,7 @@ export default handler(['GET'], async (req, res) => {
     publicKey: cfg.mpPublicKey,
     maxInstallments: cfg.maxInstallments,
     pixDiscountPercent: cfg.pixDiscountPercent,
+    paymentWindowMinutes: cfg.paymentWindowMinutes,
     siteUrl: cfg.siteUrl,
     testMode: cfg.mockStays || cfg.mpPublicKey.startsWith('TEST-'),
   });
