@@ -501,3 +501,10 @@ Pedido do Luiz: a 4Let vai rodar anúncios para o site e usar os contatos para m
 
 - **Recuperação de senha:** o Lucio conseguiu recuperar usando o e-mail corporativo da Vallues; com o e-mail pessoal não chegava. Bate com o diagnóstico de 01/12: a conta dele na Stays tem o login lucio.risi@vallues.co. O e-mail pessoal não está cadastrado em nenhuma conta, e por isso a Stays não manda o link de recuperação. Não é problema de envio nem de filtro. Item encerrado.
 - **Reserva de teste:** o Lucio fez uma reserva completa. Ele achou alguns ajustes pontuais no meio do processo ("não são grandes problemas") e vai mandar um documento com a lista depois de revisar (previsto para 09/12). Pendente: receber o documento e corrigir item por item.
+
+## 14/12/2026 · Pré-reserva expira em 15 minutos (pedido do Lucio, 13/12)
+
+- **Pedido do Lucio (WhatsApp, 13/12):** as datas ficam presas só enquanto o hóspede está reservando; pagas, ficam bloqueadas; sem pagamento, caem; prazo máximo de 15 minutos. Estornos: política de cancelamento; cartão de crédito na hora (a operadora credita na fatura), Pix e débito em até 24 h.
+- **Stays (`/i/settings/reserve#prebooking`):** "Processos de reserva não finalizados no site" e "Reservas em que o hóspede escolheu pagar via boleto ou depósito bancário" (vale para o canal do checkout) mudados de 1 dia para **0 d 0 h 15 min**. Conferido depois de recarregar a página.
+- **Limitação:** a Stays verifica as pré-reservas vencidas a cada 15 minutos, então a reserva cai entre 15 e 30 min depois de criada.
+- **Pendente no checkout:** Pix vencendo em 15 min (hoje `PIX_EXPIRATION_MINUTES` = 30), contador na tela e devolução automática de pagamento que chegue depois que a reserva caiu. Aguardando o relatório do Lucio.
