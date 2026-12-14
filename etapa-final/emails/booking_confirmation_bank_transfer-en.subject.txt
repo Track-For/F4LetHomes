@@ -1,1 +1,1 @@
-{{agency_name}} | Only the payment is left for booking {{reserve_id}}
+{{agency_name}} | Pay within 15 minutes to secure booking {{reserve_id}}

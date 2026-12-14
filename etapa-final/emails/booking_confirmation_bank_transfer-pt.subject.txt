@@ -1,1 +1,1 @@
-{{agency_name}} | Falta só o pagamento da reserva {{reserve_id}}
+{{agency_name}} | Pague em até 15 minutos para garantir a reserva {{reserve_id}}
