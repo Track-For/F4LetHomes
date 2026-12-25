@@ -552,6 +552,10 @@ Relatório: reserva UW01J, Pix aprovado, saldo de R$ 157,00 pendente na Stays. �
 - **NC-06 (cancelamento):** o erro é da própria Stays. O bloco novo em `integracao-stays/area-hospede-pagamento.html` troca o aviso em inglês por uma explicação no idioma do hóspede e abre o WhatsApp da Central com a reserva preenchida. **A permissão em si continua a investigar:** a conta do teste é a do hóspede da reserva, mas também está marcada como Proprietário na Stays. Repetir com uma conta que seja só de hóspede. Se o erro continuar, abrir chamado na Stays.
 - **Segurança:** abrir a página de reserva cancelada não devolve dinheiro; baixa feita à mão não é lançada de novo nem devolvida sozinha.
 - **Testes:** 32 de 32 (11 novos) e a página no navegador com Mercado Pago simulado: pago no prazo, +16 min, recarregar, não pago, pago nos últimos segundos, baixa falhando e voltando, erro de cancelamento em PT/EN/ES.
-- **Para ir ao ar:** (1) push da `main` (publica o checkout); (2) trocar o bloco da área do hóspede no head_section da Stays; (3) abrir `pagamento.f4let.com/r/UW01J`, que deve lançar a baixa sozinha, e conferir na Stays; (4) um Pix real de valor baixo; (5) reteste do Lucio.
+- **Publicado em 25/12.** Commits 94aca9c, fdd7b77 e ccc4595.
+- **Causa real da NC-02 (corrige a explicação acima):** a Stays recusou o lançamento com "Payment provider 'undefined' is not found": faltava informar a conta financeira. O checkout agora acha a conta "Checkout 4let (cartão/Pix)" pelo nome e falha se não achar exatamente uma. Se a conta for renomeada na Stays, preencher `STAYS_PAYMENT_PROVIDER_ID` na Vercel.
+- **UW01J conferida na Stays:** R$ 149,15 + R$ 7,85 (desconto Pix), pago R$ 157,00, em aberto R$ 0,00.
+- **Aviso de cancelamento:** `pagamento/public/cancelamento.js`, chamado pela última linha do head_section (limite de 100.000 caracteres; dois comentários antigos encurtados). Simulado no site em PT/EN/ES. Desfazer = apagar essa linha.
+- **Falta:** reteste do Lucio com reserva nova e o e-mail de pré-reserva expirada.
 - **Outras reservas do Lucio com saldo aberto e já passadas:** SH03J (17 a 19/12, R$ 47) e SC02J (12 a 14/12, R$ 25). Se foram pagas no Pix, abrir a página de cada uma depois da publicação lança a baixa.
 - **Falta (painel da Stays):** e-mail avisando que a pré-reserva expirou por falta de pagamento (recomendação do relatório).
