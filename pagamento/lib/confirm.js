@@ -7,7 +7,6 @@
 
 import { mp } from './mp.js';
 import { stays } from './stays.js';
-import { env } from './env.js';
 import { todayBR } from './http.js';
 
 // Estados em que a reserva ainda existe e pode receber o pagamento (os mesmos de lib/stays.js).
@@ -30,16 +29,15 @@ export function settlement(p) {
   return { paid, discount, value: round2(paid + discount) };
 }
 
-function entries(p) {
+function entries(p, provider) {
   const { paid, discount } = settlement(p);
   const day = todayBR();
   const method = p.payment_method_id === 'pix' ? 'Pix' : `Cartão ${p.payment_method_id || ''}`.trim();
   const parc = p.installments > 1 ? ` em ${p.installments}x` : '';
   const fee = round2((p.fee_details || []).reduce((s, f) => s + (Number(f.amount) || 0), 0));
-  const provider = env().staysPaymentProviderId;
   const base = {
     type: 'credit', status: 'completed', expirationDate: day, paymentDate: day, competenceDate: day,
-    ...(provider ? { _idpaymentProvider: provider } : {}),
+    _idpaymentProvider: provider,
     // sem "readonly": a limpeza de duplicados abaixo precisa poder apagar via API
   };
   const list = [{
@@ -57,10 +55,10 @@ function entries(p) {
   return list;
 }
 
-// Lança e confere. "ref" é o identificador da reserva na Stays: o longo (_id) para escrever, porque a
-// documentação só garante o código curto nas leituras.
+// Lança e confere. A Stays exige a conta financeira (_idpaymentProvider), embora a documentação não a marque como
+// obrigatória: sem ela responde 404, e foi isso que deixou a UW01J sem baixa. "ref" é o identificador longo.
 async function record(code, ref, p) {
-  const want = entries(p);
+  const want = entries(p, await stays.paymentProviderId());
   const mine = async () => (await stays.listPayments(ref)).filter((x) => isOurs(x, p.id));
   const same = (w, x) => isDiscount(w) === isDiscount(x);
   let list = await mine();

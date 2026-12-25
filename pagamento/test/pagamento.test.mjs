@@ -433,7 +433,7 @@ test('abrir a página de uma reserva cancelada não devolve dinheiro', async () 
 
 test('lançamento da versão anterior (valor cheio numa linha) não ganha desconto em dobro', async () => {
   const p = mpPayment({ payment_method_id: 'pix', transaction_amount: 886.35, metadata: { settles: 933 } });
-  await stays.addPayment('m1', { type: 'credit', _f_val: 933, name: `Mercado Pago · MP ${p.id}` });
+  await stays.addPayment('m1', { type: 'credit', _idpaymentProvider: 'b1', _f_val: 933, name: `Mercado Pago · MP ${p.id}` });
   await confirmPayment(String(p.id));
   assert.equal(db.payments.TESTE1.length, 1);
   assert.equal(db.reservations.TESTE1.type, 'booked');
@@ -456,4 +456,14 @@ test('Mercado Pago fora do ar: não oferece pagamento às cegas, e reserva quita
   assert.equal((await newPix()).status, 502);
   assert.equal(mpCreated.length, 0);
   assert.equal((await call(reservationApi, { query: { code: 'TESTE2' } })).body.state, 'paid');
+});
+
+test('lança na conta financeira do checkout; sem achar exatamente uma, falha em vez de lançar na errada', async () => {
+  const p = mpPayment();
+  await confirmPayment(String(p.id));
+  assert.equal(db.payments.TESTE1[0]._idpaymentProvider, 'b1');
+  db.payments = {}; db.reservations.TESTE1.stats._f_totalPaid = 0;
+  db.providers = [{ _id: 'b0', internalName: 'Virtual bank' }];
+  await assert.rejects(confirmPayment(String(p.id)), /0 encontradas/);
+  assert.equal((db.payments.TESTE1 || []).length, 0);
 });

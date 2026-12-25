@@ -19,7 +19,9 @@ export function env() {
     staysBaseUrl: (process.env.STAYS_BASE_URL || 'https://fletho.stays.net').replace(/\/+$/, ''),
     staysClientId: process.env.STAYS_CLIENT_ID || '',
     staysClientSecret: process.env.STAYS_CLIENT_SECRET || '',
+    // Conta financeira da Stays que recebe os lançamentos (obrigatória na API). Pelo ID ou, sem ele, pelo nome.
     staysPaymentProviderId: process.env.STAYS_PAYMENT_PROVIDER_ID || '',
+    staysPaymentProviderName: process.env.STAYS_PAYMENT_PROVIDER_NAME || 'Checkout 4let',
     publicBaseUrl: (process.env.PUBLIC_BASE_URL || 'https://pagamento.f4let.com').replace(/\/+$/, ''),
     siteUrl: (process.env.SITE_URL || 'https://www.f4let.com').replace(/\/+$/, ''),
     maxInstallments: Math.min(num('MAX_INSTALLMENTS', 3), 12),
