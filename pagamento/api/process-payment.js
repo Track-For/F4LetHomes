@@ -5,7 +5,7 @@ import { env } from '../lib/env.js';
 import { handler, send, readJson, reservationCode, HttpError } from '../lib/http.js';
 import { payableReservation } from '../lib/stays.js';
 import { mp } from '../lib/mp.js';
-import { confirmPayment } from '../lib/confirm.js';
+import { confirmPayment, checkoutState } from '../lib/confirm.js';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
@@ -56,16 +56,39 @@ export function buildPayment({ code, due, form, method, cfg, now = Date.now() })
   return body;
 }
 
+const pixInstructions = (p) => {
+  const pix = p.point_of_interaction?.transaction_data;
+  return p.payment_method_id === 'pix' && pix?.qr_code && pix?.qr_code_base64 ? { code: pix.qr_code, qrImage: pix.qr_code_base64 } : undefined;
+};
+const reply = (res, p, confirmed = false) =>
+  send(res, 200, { id: String(p.id), status: p.status, statusDetail: p.status_detail, confirmed, pix: pixInstructions(p) });
+
 export default handler(['POST'], async (req, res) => {
   const cfg = env();
   const input = readJson(req);
   const code = reservationCode(input.code);
   const form = input.formData || {};
-  const { due, state } = await payableReservation(code);
-  if (state === 'paid') throw new HttpError(409, 'already_paid');
+  // Antes de cobrar, confere no Mercado Pago se esta reserva já foi paga (página reaberta, outra aba, "Pagar agora").
+  const { due, state, open } = await checkoutState(code, payableReservation);
+  if (state === 'paid' || state === 'confirming') throw new HttpError(409, 'already_paid');
   if (state !== 'payable') throw new HttpError(409, 'reservation_unavailable');
 
   const body = buildPayment({ code, due, form, method: input.selectedPaymentMethod, cfg });
+  // Uma cobrança em aberto por reserva: o mesmo Pix é mostrado de novo; ao trocar de forma, o Pix antigo é cancelado.
+  for (const old of open) {
+    if (old.payment_method_id !== 'pix') return reply(res, old); // cartão em análise: espera o resultado
+    const p = await mp.getPayment(old.id);
+    const alive = Date.parse(p.date_of_expiration || '') - Date.now() > 60 * 1000;
+    if (p.status === 'pending' && body.payment_method_id === 'pix' && alive && p.transaction_amount === body.transaction_amount && pixInstructions(p)) return reply(res, p);
+    if (p.status === 'pending') {
+      try { await mp.cancelPayment(p.id); continue; } catch (e) { console.error('cancel-pix', p.id, e.message); }
+    }
+    // Não deu para cancelar: pode ter sido pago neste instante. Não cria outra cobrança.
+    const again = await mp.getPayment(old.id);
+    if (['cancelled', 'rejected'].includes(again.status)) continue;
+    return reply(res, again);
+  }
+
   const key = UUID_RE.test(input.attemptId || '') ? input.attemptId : crypto.randomUUID();
   const p = await mp.createPayment(body, key);
 
@@ -74,9 +97,5 @@ export default handler(['POST'], async (req, res) => {
   if (p.status === 'approved') {
     try { confirmed = (await confirmPayment(p.id, { payment: p })).recorded; } catch (e) { console.error('confirm-sync', p.id, e.message); }
   }
-  const pix = p.point_of_interaction?.transaction_data;
-  const instructions = body.payment_method_id === 'pix' && pix?.qr_code && pix?.qr_code_base64
-    ? { code: pix.qr_code, qrImage: pix.qr_code_base64 }
-    : undefined;
-  send(res, 200, { id: String(p.id), status: p.status, statusDetail: p.status_detail, confirmed, pix: instructions });
+  reply(res, p, confirmed);
 });

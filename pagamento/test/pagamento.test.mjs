@@ -24,6 +24,7 @@ let mpPayments = {};
 let mpCreated = [];
 let mpRefunds = [];
 let mpCancels = [];
+let mpSearchDown = false;
 let mpNext = 1000;
 
 function mpPayment(over = {}) {
@@ -41,9 +42,16 @@ globalThis.fetch = async (url, opts = {}) => {
     mpCreated.push({ body, headers: opts.headers });
     const p = mpPayment({ transaction_amount: body.transaction_amount, metadata: body.metadata, external_reference: body.external_reference, payment_method_id: body.payment_method_id, installments: body.installments || 1, status: body.payment_method_id === 'pix' ? 'pending' : 'approved' });
     if (body.payment_method_id === 'pix') {
+      p.date_of_expiration = body.date_of_expiration;
       p.point_of_interaction = { transaction_data: { qr_code: 'pix-copy-code', qr_code_base64: 'cG5n' } };
     }
     return new Response(JSON.stringify(p), { status: 201 });
+  }
+  if (u.pathname === '/v1/payments/search') {
+    if (mpSearchDown) return new Response('{}', { status: 500 });
+    const code = u.searchParams.get('external_reference');
+    const results = Object.values(mpPayments).filter((p) => p.external_reference === code).sort((a, b) => b.id - a.id);
+    return new Response(JSON.stringify({ results }), { status: 200 });
   }
   const rf = u.pathname.match(/^\/v1\/payments\/(\d+)\/refunds$/);
   if (opts.method === 'POST' && rf && mpPayments[rf[1]]) {
@@ -78,6 +86,8 @@ beforeEach(() => {
   mpCreated = [];
   mpRefunds = [];
   mpCancels = [];
+  mpSearchDown = false;
+  stays._mockHook(null);
   delete process.env.MP_WEBHOOK_SECRET;
   delete process.env.PIX_EXPIRATION_MINUTES;
   delete process.env.PAYMENT_WINDOW_MINUTES;
@@ -108,13 +118,17 @@ test('Pix: expira em 30 min, no horário de Brasília', () => {
   assert.equal(body.metadata.pix_discount, 46.65);
 });
 
-test('Pix com desconto: a Stays recebe o valor cheio, com o desconto somado à taxa', async () => {
+test('Pix com desconto: a Stays recebe o valor pago e o desconto em linhas separadas, e o saldo zera', async () => {
   const p = mpPayment({ payment_method_id: 'pix', transaction_amount: 886.35, metadata: { settles: 933 }, fee_details: [{ amount: 8.86 }] });
   await confirmPayment(String(p.id));
-  const [pay] = db.payments.TESTE1;
-  assert.equal(pay._f_val, 933);
-  assert.equal(pay._f_fee, 55.51);
+  const [pay, off] = db.payments.TESTE1;
+  assert.equal(db.payments.TESTE1.length, 2);
+  assert.equal(pay._f_val, 886.35);
+  assert.equal(pay._f_fee, 8.86);
   assert.match(pay.desc, /desconto/);
+  assert.equal(off._f_val, 46.65);
+  assert.equal(off._f_fee, 46.65);
+  assert.match(off.name, /Desconto Pix/);
   assert.equal(db.reservations.TESTE1.stats._f_totalPaid, 933);
   assert.equal(db.reservations.TESTE1.type, 'booked');
 });
@@ -163,7 +177,7 @@ test('pagamento pendente ou recusado não mexe na reserva', async () => {
 test('GET /api/reservation: resumo sem dados pessoais e estados', async () => {
   const a = await call(reservationApi, { query: { code: 'teste1' } });
   assert.equal(a.status, 200);
-  assert.deepEqual(Object.keys(a.body).sort(), ['checkIn', 'checkInTime', 'checkOut', 'checkOutTime', 'code', 'currency', 'due', 'guests', 'listing', 'paid', 'state', 'total'].sort());
+  assert.deepEqual(Object.keys(a.body).sort(), ['checkIn', 'checkInTime', 'checkOut', 'checkOutTime', 'code', 'currency', 'due', 'guests', 'hold', 'listing', 'paid', 'payment', 'state', 'total'].sort());
   assert.equal(a.body.checkInTime, '14:00');
   assert.equal(a.body.checkOutTime, '11:00');
   assert.equal(a.body.state, 'payable');
@@ -222,7 +236,7 @@ test('Pix: fica pendente; a consulta e o webhook confirmam quando aprovar', asyn
   assert.equal(w.body.recorded, true);
   const s = await call(statusApi, { query: { code: 'TESTE1', id: r.body.id } });
   assert.equal(s.body.status, 'approved');
-  assert.equal(db.payments.TESTE1.length, 1);
+  assert.equal(db.payments.TESTE1.length, 2);
   assert.equal(db.reservations.TESTE1.type, 'booked');
 });
 
@@ -312,4 +326,134 @@ test('Pix pendente com a pré-reserva ainda aberta: nada é cancelado', async ()
   const s = await call(statusApi, { query: { code: 'TESTE1', id: r.body.id } });
   assert.equal(s.body.status, 'pending');
   assert.equal(mpCancels.length, 0);
+});
+
+// ---------- relatório do Lucio, 25/12/2026 (reserva UW01J) ----------
+const newPix = (extra = {}) => call(processPayment, { method: 'POST', body: { code: 'TESTE1', selectedPaymentMethod: 'bank_transfer', formData: { payment_method_id: 'pix', payer: { email: 'h@exemplo.com' } }, ...extra } });
+const newCard = () => call(processPayment, { method: 'POST', body: { code: 'TESTE1', selectedPaymentMethod: 'credit_card', formData: { token: 'tok', installments: 1, payment_method_id: 'visa', payer: { email: 'h@exemplo.com' } } } });
+const view = () => call(reservationApi, { query: { code: 'TESTE1' } });
+const hook = (id) => call(webhook, { method: 'POST', query: { 'data.id': String(id), type: 'payment' }, body: { type: 'payment' } });
+// A Stays recusando o lançamento
+const recusaLancamento = () => stays._mockHook((method, path) => {
+  if (method === 'POST' && path.endsWith('/payments')) throw Object.assign(new Error('Stays 404'), { code: 'stays_not_found' });
+});
+
+test('escrita na Stays usa o identificador longo, nunca o código curto', async () => {
+  const seen = [];
+  stays._mockHook((method, path) => { if (method !== 'GET') seen.push(path); });
+  const p = mpPayment();
+  await confirmPayment(String(p.id));
+  assert.ok(seen.length >= 2);
+  assert.ok(seen.every((x) => x.startsWith('/booking/reservations/m1')), seen.join());
+});
+
+test('404 da Stays ao gravar é erro, não sucesso em silêncio; ao ler, é "não existe"', async () => {
+  const saved = { mock: process.env.MOCK_STAYS, fetch: globalThis.fetch };
+  Object.assign(process.env, { MOCK_STAYS: '0', STAYS_CLIENT_ID: 'x', STAYS_CLIENT_SECRET: 'y' });
+  globalThis.fetch = async () => new Response('{}', { status: 404 });
+  try {
+    assert.equal(await stays.getReservation('UW01J'), null);
+    await assert.rejects(stays.addPayment('UW01J', {}), /404/);
+    await assert.rejects(stays.setType('UW01J', 'booked'), /404/);
+  } finally {
+    process.env.MOCK_STAYS = saved.mock; globalThis.fetch = saved.fetch;
+    delete process.env.STAYS_CLIENT_ID; delete process.env.STAYS_CLIENT_SECRET;
+  }
+});
+
+test('baixa recusada: não diz que confirmou, segura as datas, avisa o MP para tentar de novo e se resolve sozinha', async () => {
+  recusaLancamento();
+  const { body: { id } } = await newPix();
+  mpPayments[id].status = 'approved';
+  assert.equal((await hook(id)).status, 500);
+  assert.equal((await call(statusApi, { query: { code: 'TESTE1', id } })).body.confirmed, false);
+  assert.equal(db.reservations.TESTE1.type, 'booked'); // datas guardadas
+  const v = await view();
+  assert.equal(v.body.state, 'confirming');
+  assert.equal(v.body.hold, false);
+  assert.equal((await newPix()).body.error, 'already_paid'); // não cobra de novo
+  assert.equal(mpRefunds.length, 0);
+  // a Stays volta: a próxima tentativa lança
+  stays._mockHook(null);
+  assert.equal((await hook(id)).body.recorded, true);
+  assert.equal(db.reservations.TESTE1.stats._f_totalPaid, 933);
+  assert.equal((await view()).body.state, 'paid');
+});
+
+test('a reserva só vira "confirmada" (e dispara o e-mail) depois da baixa', async () => {
+  const order = [];
+  stays._mockHook((method, path) => { if (method === 'POST' || method === 'PATCH') order.push(method); });
+  const { body: { id } } = await newPix();
+  mpPayments[id].status = 'approved';
+  await hook(id);
+  assert.deepEqual(order, ['POST', 'POST', 'PATCH']);
+});
+
+test('página reaberta depois de pagar: mostra paga, com valor e desconto, sem contador', async () => {
+  const { body: { id } } = await newPix();
+  assert.equal((await view()).body.hold, true);
+  mpPayments[id].status = 'approved'; // pago com a página fechada e o webhook perdido
+  const v = (await view()).body;
+  assert.equal(v.state, 'paid');
+  assert.equal(v.due, 0);
+  assert.equal(v.hold, false);
+  assert.deepEqual(v.payment, { id, method: 'pix', amount: 886.35, discount: 46.65 });
+  assert.equal(db.payments.TESTE1.length, 2);
+  await view();
+  assert.equal(db.payments.TESTE1.length, 2); // reabrir não lança de novo
+});
+
+test('caso UW01J: reserva confirmada com saldo pendente e Pix aprovado: "Pagar agora" dá baixa em vez de cobrar', async () => {
+  db.reservations.TESTE1.type = 'booked';
+  mpPayment({ payment_method_id: 'pix', transaction_amount: 886.35, metadata: { settles: 933 } });
+  const r = await newPix();
+  assert.equal(r.status, 409);
+  assert.equal(r.body.error, 'already_paid');
+  assert.equal(mpCreated.length, 0);
+  assert.equal(db.reservations.TESTE1.stats._f_totalPaid, 933);
+});
+
+test('baixa feita à mão no painel: não lança de novo; cancelada depois: não devolve sozinho', async () => {
+  const p = mpPayment();
+  db.reservations.TESTE1.type = 'booked';
+  db.reservations.TESTE1.stats._f_totalPaid = 933;
+  assert.equal((await confirmPayment(String(p.id))).recorded, true);
+  assert.equal((db.payments.TESTE1 || []).length, 0);
+  db.reservations.TESTE1.type = 'canceled';
+  assert.equal((await confirmPayment(String(p.id))).refunded, undefined);
+  assert.equal(mpRefunds.length, 0);
+});
+
+test('abrir a página de uma reserva cancelada não devolve dinheiro', async () => {
+  mpPayment();
+  db.reservations.TESTE1.type = 'canceled';
+  assert.equal((await view()).body.state, 'unavailable');
+  assert.equal(mpRefunds.length, 0);
+});
+
+test('lançamento da versão anterior (valor cheio numa linha) não ganha desconto em dobro', async () => {
+  const p = mpPayment({ payment_method_id: 'pix', transaction_amount: 886.35, metadata: { settles: 933 } });
+  await stays.addPayment('m1', { type: 'credit', _f_val: 933, name: `Mercado Pago · MP ${p.id}` });
+  await confirmPayment(String(p.id));
+  assert.equal(db.payments.TESTE1.length, 1);
+  assert.equal(db.reservations.TESTE1.type, 'booked');
+});
+
+test('uma cobrança por vez: repete o mesmo Pix; ao trocar para cartão, cancela o Pix antigo', async () => {
+  const a = await newPix();
+  const b = await newPix();
+  assert.equal(b.body.id, a.body.id);
+  assert.equal(b.body.pix.code, 'pix-copy-code');
+  assert.equal(mpCreated.length, 1);
+  const c = await newCard();
+  assert.equal(c.body.status, 'approved');
+  assert.deepEqual(mpCancels, [a.body.id]);
+});
+
+test('Mercado Pago fora do ar: não oferece pagamento às cegas, e reserva quitada continua quitada', async () => {
+  mpSearchDown = true;
+  assert.equal((await view()).status, 502);
+  assert.equal((await newPix()).status, 502);
+  assert.equal(mpCreated.length, 0);
+  assert.equal((await call(reservationApi, { query: { code: 'TESTE2' } })).body.state, 'paid');
 });

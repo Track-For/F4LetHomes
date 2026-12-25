@@ -28,6 +28,12 @@ export const mp = {
   createPayment: (payload, idempotencyKey) =>
     call('POST', '/v1/payments', payload, { 'X-Idempotency-Key': idempotencyKey || crypto.randomUUID() }),
   getPayment: (id) => call('GET', `/v1/payments/${encodeURIComponent(id)}`),
+  // Pagamentos de uma reserva, do mais novo para o mais antigo.
+  findByReservation: async (code) => {
+    const q = new URLSearchParams({ external_reference: code, sort: 'date_created', criteria: 'desc', limit: '50' });
+    const out = await call('GET', `/v1/payments/search?${q}`);
+    return (out.results || []).filter((p) => String(p.external_reference || '').toUpperCase() === code);
+  },
   // Cancela um Pix ainda pendente (o QR Code deixa de valer).
   cancelPayment: (id) => call('PUT', `/v1/payments/${encodeURIComponent(id)}`, { status: 'cancelled' }),
   // Devolução integral. A chave fixa por pagamento evita devolver duas vezes.

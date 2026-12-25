@@ -9,11 +9,14 @@
 
   var T = {
     pt: {
+      slow: 'Seu pagamento foi aprovado e suas datas estão guardadas. A confirmação está demorando um pouco mais. Não pague de novo: a confirmação chega por e-mail.',
+      contact: 'Falar com a 4let Homes', contactText: function (c) { return 'Olá! Paguei a reserva ' + c + ' e quero acompanhar a confirmação.'; },
+      paidPix: 'Pago no Pix', paidCard: 'Pago no cartão', discount: 'Desconto do Pix', balance: 'Saldo a pagar',
       checkInInstructionsTitle: 'Instruções de check-in',
       checkInInstructions: 'Informe seu horário de chegada à 4let Homes e confira se seus dados de contato estão corretos. Se precisar chegar fora do horário combinado, avise a Central de Reservas ou o concierge com antecedência. O link para o check-in online é enviado após a confirmação do pagamento integral.',
       policy: 'Política de cancelamento',
       pixCode: 'Pix copia e cola',
-      confirming: 'Pagamento aprovado. Estamos confirmando sua reserva na Stays.',
+      confirming: 'Pagamento aprovado. Estamos confirmando sua reserva.',
       waitingPayment: 'Aguardando a aprovação do pagamento.',
       secure: 'Pagamento seguro', title: 'Pagamento da reserva',
       lead: 'Confira os dados e escolha como pagar. A reserva é confirmada assim que o pagamento for aprovado.',
@@ -38,6 +41,9 @@
       refunded: 'Este pagamento chegou depois que a pré-reserva foi cancelada e foi devolvido integralmente. Se ainda quiser essas datas, faça uma nova reserva no site.',
     },
     en: {
+      slow: 'Your payment was approved and your dates are held. The confirmation is taking a little longer. Please do not pay again: you will get the confirmation by e-mail.',
+      contact: 'Contact 4let Homes', contactText: function (c) { return 'Hello! I paid for booking ' + c + ' and would like to follow the confirmation.'; },
+      paidPix: 'Paid with Pix', paidCard: 'Paid by card', discount: 'Pix discount', balance: 'Balance due',
       checkInInstructionsTitle: 'Check-in instructions',
       checkInInstructions: 'Let 4let Homes know when you expect to arrive and check that your contact details are correct. If you need to arrive outside the agreed time, contact the reservations team or concierge in advance. We send the online check-in link after confirming full payment.',
       policy: 'Cancellation policy',
@@ -67,6 +73,9 @@
       refunded: 'This payment arrived after the pre-booking was cancelled and has been fully refunded. If you still want these dates, please make a new booking on the website.',
     },
     es: {
+      slow: 'Tu pago fue aprobado y tus fechas están guardadas. La confirmación está tardando un poco más. No pagues de nuevo: la confirmación llegará por correo electrónico.',
+      contact: 'Hablar con 4let Homes', contactText: function (c) { return '¡Hola! Pagué la reserva ' + c + ' y quiero seguir la confirmación.'; },
+      paidPix: 'Pagado con Pix', paidCard: 'Pagado con tarjeta', discount: 'Descuento de Pix', balance: 'Saldo a pagar',
       checkInInstructionsTitle: 'Instrucciones de check-in',
       checkInInstructions: 'Informa a 4let Homes de tu hora de llegada y comprueba que tus datos de contacto sean correctos. Si necesitas llegar fuera del horario acordado, avisa con antelación a la Central de Reservas o al conserje. Recibirás el enlace para el check-in en línea después de que se confirme el pago completo.',
       policy: 'Política de cancelación',
@@ -126,7 +135,7 @@
   var m = location.pathname.match(/\/r\/([A-Za-z0-9]{4,16})\/?$/);
   var code = (m ? m[1] : params.get('r') || '').toUpperCase();
 
-  var cfg, resv, bricks, paymentBrick, pollTimer, countdownTimer, expired = false;
+  var cfg, resv, bricks, paymentBrick, pollTimer, countdownTimer, expired = false, approved = false;
 
   // ---------- prazo para pagar ----------
   // A Stays guarda a pré-reserva por 15 min (PAYMENT_WINDOW_MINUTES). A API da Stays só informa a DATA de criação,
@@ -142,8 +151,49 @@
     return start + windowMinutes() * 60000;
   }
   function stopCountdown() { clearInterval(countdownTimer); $('countdown').hidden = true; }
+  // Prazo zerado: antes de dizer que expirou, pergunta ao servidor (que confere no Mercado Pago e na Stays).
+  function deadlineReached() {
+    clearInterval(countdownTimer);
+    if (approved || expired) return;
+    checkPaid().then(function (paid) { if (!paid && !approved) expire(); }).catch(function () { if (!approved) expire(); });
+  }
+  function checkPaid() {
+    return getJson('/api/reservation?code=' + encodeURIComponent(code) + '&lang=' + lang).then(function (r) {
+      if (r._status !== 200) throw new Error('reservation');
+      if (r.state !== 'paid' && r.state !== 'confirming') return false;
+      showApproved(r);
+      return true;
+    });
+  }
+  // Pagamento aprovado: some contador e formas de pagamento, e nada mais pode dizer que expirou.
+  function markApproved() {
+    approved = true;
+    expired = false;
+    stopCountdown();
+    if (paymentBrick) { Promise.resolve(paymentBrick.unmount()).catch(console.error); paymentBrick = null; }
+    ['review', 'paymentBrick_container', 'pix-instructions', 'statusScreenBrick_container'].forEach(function (id) { $(id).hidden = true; });
+    var back = $('expired-back'); if (back) back.remove();
+  }
+  function showApproved(r) {
+    markApproved();
+    if (r.payment && !lastPay) lastPay = { id: r.payment.id, method: r.payment.method === 'pix' ? 'bank_transfer' : 'card' };
+    var due = resv.due;
+    resv = r;
+    if (r.state === 'paid') { if (due > 0) resv.charged = due; renderSummary(r); showDone(); return; }
+    msg(T.slow, 'ok');
+    contactButton();
+    if (r.payment) poll(r.payment.id);
+  }
+  function contactButton() {
+    if ($('contact-4let')) return;
+    var a = document.createElement('a');
+    a.id = 'contact-4let'; a.className = 'btn'; a.target = '_blank'; a.rel = 'noopener';
+    a.href = 'https://wa.me/5531996802468?text=' + encodeURIComponent(T.contactText(code));
+    a.textContent = T.contact;
+    $('message').insertAdjacentElement('afterend', a);
+  }
   function expire() {
-    if (expired) return;
+    if (expired || approved) return;
     expired = true;
     stopCountdown();
     if (paymentBrick) Promise.resolve(paymentBrick.unmount()).catch(console.error);
@@ -173,13 +223,19 @@
       var left = Math.max(0, Math.round((end - Date.now()) / 1000));
       $('countdown-time').textContent = Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
       $('countdown').classList.toggle('late', left <= 120);
-      if (left === 0) expire();
+      if (left === 0) deadlineReached();
     }
     tick();
     clearInterval(countdownTimer);
-    if (!expired) countdownTimer = setInterval(tick, 1000);
+    if (end > Date.now()) countdownTimer = setInterval(tick, 1000);
   }
 
+  function settled(r) { return r.state === 'paid' || r.state === 'confirming'; }
+  function paidRows(r) {
+    if (!r.payment) return '';
+    var row = function (k, v) { return '<div class="row"><dt>' + esc(k) + '</dt><dd>' + esc(money(v, r.currency)) + '</dd></div>'; };
+    return row(r.payment.method === 'pix' ? T.paidPix : T.paidCard, r.payment.amount) + (r.payment.discount > 0 ? row(T.discount, r.payment.discount) : '');
+  }
   function renderSummary(r) {
     var n = nights(r.checkIn, r.checkOut);
     var html = '<h2>' + esc(r.listing || T.reservation) + '</h2>' +
@@ -187,10 +243,11 @@
       '<div class="row"><dt>' + T.checkin + '</dt><dd>' + esc(date(r.checkIn)) + (r.checkInTime ? ' · ' + esc(r.checkInTime) : '') + '</dd></div>' +
       '<div class="row"><dt>' + T.checkout + '</dt><dd>' + esc(date(r.checkOut)) + (r.checkOutTime ? ' · ' + esc(r.checkOutTime) : '') + (n > 0 ? ' · ' + esc(T.nights(n)) : '') + '</dd></div>' +
       '<div class="row"><dt>' + T.guests + '</dt><dd>' + esc(r.guests) + '</dd></div>' +
-      (r.paid > 0 ? '<div class="row"><dt>' + T.paid + '</dt><dd>' + esc(money(r.paid, r.currency)) + '</dd></div>' : '') +
-      '</dl><div class="total"><span>' + T.due + '</span><strong>' + esc(money(Math.max(r.due, 0), r.currency)) + '</strong></div>';
+      (r.paid > 0 && !r.payment ? '<div class="row"><dt>' + T.paid + '</dt><dd>' + esc(money(r.paid, r.currency)) + '</dd></div>' : '') +
+      paidRows(r) +
+      '</dl><div class="total"><span>' + (settled(r) ? T.balance : T.due) + '</span><strong>' + esc(money(settled(r) ? 0 : Math.max(r.due, 0), r.currency)) + '</strong></div>';
     var pc = cfg && cfg.pixDiscountPercent;
-    if (pc > 0 && r.due > 0) html += '<div class="pix-off"><span>' + esc(T.pix(pc)) + '</span><strong>' + esc(money(Math.round(r.due * (100 - pc)) / 100, r.currency)) + '</strong></div>';
+    if (pc > 0 && r.due > 0 && !settled(r)) html += '<div class="pix-off"><span>' + esc(T.pix(pc)) + '</span><strong>' + esc(money(Math.round(r.due * (100 - pc)) / 100, r.currency)) + '</strong></div>';
     $('summary').innerHTML = html;
   }
 
@@ -202,7 +259,8 @@
     try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch (e) {}
     var pix = lastPay.method === 'bank_transfer';
     var pc = (cfg && cfg.pixDiscountPercent) || 0;
-    var value = pix && pc > 0 ? Math.round(resv.due * (100 - pc)) / 100 : resv.due;
+    var full = resv.charged || resv.due;
+    var value = resv.payment ? resv.payment.amount : pix && pc > 0 ? Math.round(full * (100 - pc)) / 100 : full;
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({ ecommerce: null });
     window.dataLayer.push({
@@ -218,7 +276,8 @@
   function showDone() {
     trackPurchase();
     clearInterval(pollTimer);
-    stopCountdown();
+    markApproved();
+    var c = $('contact-4let'); if (c) c.remove();
     $('paymentBrick_container').innerHTML = '';
     $('pix-instructions').hidden = true;
     $('statusScreenBrick_container').hidden = true;
@@ -236,20 +295,31 @@
   }
 
   function poll(paymentId) {
-    var tries = 0;
+    var tries = 0, waiting = 0;
     clearInterval(pollTimer);
     pollTimer = setInterval(function () {
       if (++tries > 360) return clearInterval(pollTimer); // 30 min
       getJson('/api/payment-status?code=' + encodeURIComponent(code) + '&id=' + encodeURIComponent(paymentId))
         .then(function (s) {
-          if (s.refunded) { clearInterval(pollTimer); stopCountdown(); $('pix-instructions').hidden = true; msg(T.refunded, 'error'); backToSite(); return; }
+          if (s.refunded) { clearInterval(pollTimer); markApproved(); stopCountdown(); $('pix-instructions').hidden = true; msg(T.refunded, 'error'); backToSite(); return; }
           if (s.expired) { clearInterval(pollTimer); expired = false; expire(); return; }
-          if (s.status === 'approved' && s.confirmed) showDone();
-          else if (s.status === 'approved') { $('pix-instructions').hidden = true; msg(T.confirming); }
+          if (s.status === 'approved' && s.confirmed) finish();
+          else if (s.status === 'approved') {
+            markApproved();
+            // Resumo sem "a pagar" enquanto a baixa não termina.
+            if (++waiting === 1) getJson('/api/reservation?code=' + encodeURIComponent(code) + '&lang=' + lang).then(function (r) { if (r._status === 200 && settled(r)) renderSummary(r); }).catch(console.error);
+            if (waiting < 6) msg(T.confirming); // ~30 s
+            else { msg(T.slow, 'ok'); contactButton(); }
+          }
           else if (['rejected', 'cancelled', 'refunded', 'charged_back'].indexOf(s.status) >= 0) { clearInterval(pollTimer); $('pix-instructions').hidden = true; msg(expired ? T.expired(windowMinutes()) : T.refused, 'error'); if (!expired) retryButton(); }
         })
         .catch(function () {});
     }, 5000);
+  }
+
+  // Depois da baixa, relê a reserva para o resumo mostrar o valor pago, o desconto e o saldo zero.
+  function finish() {
+    checkPaid().then(function (paid) { if (!paid) showDone(); }).catch(showDone);
   }
 
   function showStatus(payment) {
@@ -263,7 +333,8 @@
       return;
     }
     if (status === 'approved') {
-      if (payment.confirmed) { showDone(); return; }
+      markApproved();
+      if (payment.confirmed) { finish(); return; }
       msg(T.confirming);
     } else if (payment.pix && !expired) {
       $('pix-qr').src = 'data:image/png;base64,' + payment.pix.qrImage;
@@ -305,7 +376,7 @@
           if (e && e.type === 'critical') msg(T.loadError, 'error');
         },
         onSubmit: function (data) {
-          if (expired) return Promise.reject(new Error('expired'));
+          if (expired || approved) return Promise.reject(new Error('expired'));
           msg('');
           return fetch('/api/process-payment', {
             method: 'POST',
@@ -314,7 +385,7 @@
           })
             .then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); })
             .then(function (j) {
-              if (j._status === 409 && j.error === 'already_paid') { showDone(); return; }
+              if (j._status === 409 && j.error === 'already_paid') { finish(); return; }
               if (j._status === 409 && j.error === 'reservation_unavailable') { expired = false; expire(); return; }
               if (j._status !== 200 || !j.id) { attemptId = uuid(); msg(T.refused, 'error'); throw new Error(j.error || 'payment_failed'); }
               lastPay = { id: j.id, method: data.selectedPaymentMethod };
@@ -338,13 +409,17 @@
         if (resv._status === 404 || resv._status === 400) { $('summary').hidden = true; msg(T.notFound, 'error'); return; }
         if (resv._status !== 200) throw new Error('reservation');
         renderSummary(resv);
+        if (resv.state === 'confirming') { showApproved(resv); return; }
         if (resv.state === 'paid') { msg(T.alreadyPaid, 'ok'); return; }
         if (resv.state === 'channel') { msg(T.channel, 'error'); return; }
         if (resv.state !== 'payable') { msg(T.unavailable, 'error'); return; }
         $('policy').href = new URL('/' + lang + '/page/6a76bb54693dd40759d57741', cfg.siteUrl || 'https://www.f4let.com');
         $('review').hidden = false;
-        startCountdown();
-        if (expired) return;
+        // Só a pré-reserva tem prazo. Prazo já vencido: nem mostra as formas de pagamento.
+        if (resv.hold) {
+          startCountdown();
+          if (deadline() <= Date.now()) { $('review').hidden = true; return; }
+        }
         // Revisão e pagamento na mesma tela (14/12/2026): as instruções de check-in e a política ficam acima
         // das formas de pagamento, sem o clique extra em "Continuar para pagamento". O contador já está correndo.
         try {

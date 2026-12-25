@@ -15,7 +15,12 @@ async function call(method, path, body) {
     headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json', Accept: 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (r.status === 404) return null;
+  if (r.status === 404) {
+    // Leitura: "não existe" é uma resposta normal. Escrita: é falha, e nunca pode passar em silêncio
+    // (em 25/12/2026 a UW01J foi confirmada sem o pagamento lançado).
+    if (method === 'GET') return null;
+    throw new HttpError(502, 'stays_not_found', `Stays ${method} ${path} -> 404`, (await r.text()).slice(0, 500));
+  }
   const text = await r.text();
   if (!r.ok) throw new HttpError(502, 'stays_error', `Stays ${method} ${path} -> ${r.status}`, text.slice(0, 500));
   return text ? JSON.parse(text) : {};
@@ -32,13 +37,15 @@ const mockDb = {
   listings: { L1: { _id: 'L1', id: 'T1905VPN', _mstitle: { pt_BR: '4let Verano Ponta Negra (teste)', en_US: '4let Verano Ponta Negra (test)' } } },
 };
 let mockSeq = 0;
+let mockHook = null; // só nos testes: simula falhas da Stays
 
 function mock(method, path, body) {
+  if (mockHook) { const forced = mockHook(method, path, body); if (forced !== undefined) return forced; }
   const m = path.match(/^\/booking\/reservations\/([^/]+)(\/payments(?:\/([^/]+))?)?$/);
   const l = path.match(/^\/content\/listings\/([^/]+)$/);
   if (l) return mockDb.listings[l[1]] || null;
   if (!m) throw new Error(`mock: rota não simulada ${method} ${path}`);
-  const res = mockDb.reservations[m[1]];
+  const res = mockDb.reservations[m[1]] || Object.values(mockDb.reservations).find((x) => x._id === m[1]);
   if (!res) return null;
   const list = (mockDb.payments[res.id] ||= []);
   if (!m[2]) {
@@ -75,6 +82,7 @@ export const stays = {
   deletePayment: (code, paymentId) => api('DELETE', `/booking/reservations/${encodeURIComponent(code)}/payments/${encodeURIComponent(paymentId)}`),
   setType: (code, type) => api('PATCH', `/booking/reservations/${encodeURIComponent(code)}`, { type }),
   _mockDb: mockDb,
+  _mockHook: (fn) => { mockHook = fn; },
 };
 
 const round2 = (n) => Math.round(n * 100) / 100;
