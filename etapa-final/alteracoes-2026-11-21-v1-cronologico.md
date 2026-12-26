@@ -559,3 +559,12 @@ Relatório: reserva UW01J, Pix aprovado, saldo de R$ 157,00 pendente na Stays. �
 - **Falta:** reteste do Lucio com reserva nova e o e-mail de pré-reserva expirada.
 - **Outras reservas do Lucio com saldo aberto e já passadas:** SH03J (17 a 19/12, R$ 47) e SC02J (12 a 14/12, R$ 25). Se foram pagas no Pix, abrir a página de cada uma depois da publicação lança a baixa.
 - **Falta (painel da Stays):** e-mail avisando que a pré-reserva expirou por falta de pagamento (recomendação do relatório).
+
+## Redes sociais no rodapé: Facebook e LinkedIn (26/12)
+
+- **Links:** Editor do site → Hotsites → Homepage → Rodapé → Redes Sociais. Facebook `https://www.facebook.com/4lethomes/` e LinkedIn `https://www.linkedin.com/company/4let-homes/`. Vale para o site inteiro, em PT/EN/ES.
+- **Visual (head_section):** três ícones lado a lado, com o mesmo espaço dos selos de pagamento. O texto "@4lethomes" saiu porque o endereço do LinkedIn é outro; o nome da rede continua disponível para leitor de tela. A lista empilhada com nomes foi testada e recusada pelo Luiz.
+- **Dados estruturados:** `sameAs` da Organization com as três redes.
+- **Tamanho do head_section:** 99.622 caracteres (limite de 100.000). A cópia local `identidade/head_section.html` está atrás da versão no ar; editar sempre a do painel.
+- **Backup:** `identidade/pagina-no-ar-2026-12-26-backup.html`. Desfazer = apagar os dois links no Rodapé e voltar `ul.social a::after` para `content:"@4lethomes";color:var(--muted)`.
+- **Pendente com o Lucio:** a página do Facebook aponta para o Instagram @f4lethomes, que não existe. O certo é @4lethomes.
