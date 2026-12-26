@@ -1,0 +1,1 @@
+{{agency_name}} | La reserva {{reserve_id}} fue cancelada y las fechas quedaron libres

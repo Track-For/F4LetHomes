@@ -576,3 +576,14 @@ Relatório: reserva UW01J, Pix aprovado, saldo de R$ 157,00 pendente na Stays. �
 - **Onde:** painel da Stays → Imagens personalizadas (`/i/customimages`) → Favicon.
 - **Conferido no ar:** ícones PNG (16 a 192 px) e o do iPhone, em PT/EN/ES. O endereço antigo `/favicon.ico` ainda devolvia a imagem velha logo depois da troca (cache de 24 h da Stays); conferir em 27/12.
 - **Mesma tela, ainda com imagem de teste:** logo da empresa, versão mobile, telas internas e impressos (contrato, fatura, recibos). Não foram alterados.
+
+## E-mail de pré-reserva expirada (26/12)
+
+- **Pedido:** relatório do Lucio de 25/12, linha "Pix não pago" ("recomenda-se enviar e-mail informando que a reserva expirou por falta de pagamento").
+- **Onde:** Stays → `/i/emailtemplates` → `client_cancel_notify`, PT/EN/ES. A Stays não tem modelo nem gatilho só para expiração (conferido também em Mensagens → Automação). Este modelo serve para **todo** cancelamento ou exclusão de reserva, por isso o texto também vale para reserva já paga e para reserva de outros sites.
+- **Texto:** motivo (15 minutos sem pagamento), nada foi cobrado, não usar o Pix já gerado, botão para reservar de novo (`{{apartment_front_href}}`), devolução de pagamento atrasado, link da Política de Cancelamento e WhatsApp da Central. O espanhol estava vazio.
+- **Envio (já estava ligado):** Configurações → E-mails → Reserva → "Exclusão de reservas" e "Cancelamento de reservas" em Sempre, com "Notificar hóspedes".
+- **O que se sabe do disparo:** a expiração é uma **exclusão** feita pela StaysBot (TS01J, 18/12: criada 23:03, deletada 23:19). Pré-reserva apagada à mão dispara este e-mail (SH02J, 10/12, recebido). **Falta provar** que a exclusão automática também dispara: o histórico da Stays não registra este e-mail nem quando ele sai.
+- **Se não disparar:** pedir à Stays ou enviar pelo checkout, o que exige um serviço de e-mail.
+- **Arquivos:** `emails/client_cancel_notify-{pt,en,es}.*`; texto anterior em `emails/client_cancel_notify-backup-2026-12-26.txt`. Desfazer = "Carregar modelo padrão" (PT/EN).
+- **Visto e não alterado:** ao reservar, o hóspede recebe dois e-mails. O padrão "Confirme sua reserva conosco!" (`booking_confirmation_status`) sai sem link de pagamento, sem telefone ("contato conosco pelo e informe") e diz só a data do prazo, sem os 15 minutos.

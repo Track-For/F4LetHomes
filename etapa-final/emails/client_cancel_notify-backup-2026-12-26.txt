@@ -1,0 +1,15 @@
+Texto visível antes da mudança de 26/12/2026 (era o padrão da Stays; também volta em "Carregar modelo padrão").
+
+[PT] Assunto: {{agency_name}} | Aviso sobre a reserva {{reserve_id}}
+Olá!
+Gostaríamos de lhe notificar que a reserva {{reserve_id}} na acomodação **{{apartment_title}}** para o período entre **{{reserve_checkin_date}}** e **{{reserve_checkout_date}}** foi cancelada.
+Atenciosamente,
+{{agency_name}}
+
+[EN] Assunto: {{agency_name}} | Notification about the booking {{reserve_id}}
+Hi!
+We would like to notify you that the booking {{reserve_id}} at the lodging **{{apartment_title}}** for the period between **{{reserve_checkin_date}}** and **{{reserve_checkout_date}}** was canceled.
+Regards,
+{{agency_name}}
+
+[ES] vazio (sem assunto e sem texto)

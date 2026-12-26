@@ -1,0 +1,1 @@
+{{agency_name}} | Booking {{reserve_id}} was cancelled and the dates were released
