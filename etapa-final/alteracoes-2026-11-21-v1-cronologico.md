@@ -568,3 +568,11 @@ Relatório: reserva UW01J, Pix aprovado, saldo de R$ 157,00 pendente na Stays. �
 - **Tamanho do head_section:** 99.622 caracteres (limite de 100.000). A cópia local `identidade/head_section.html` está atrás da versão no ar; editar sempre a do painel.
 - **Backup:** `identidade/pagina-no-ar-2026-12-26-backup.html`. Desfazer = apagar os dois links no Rodapé e voltar `ul.social a::after` para `content:"@4lethomes";color:var(--muted)`.
 - **Pendente com o Lucio:** a página do Facebook aponta para o Instagram @f4lethomes, que não existe. O certo é @4lethomes.
+
+## Favicon (26/12)
+
+- **Antes:** a imagem de teste da Stays ("placeholder") cortada, que aparecia como "acel" na aba.
+- **Agora:** o símbolo do logo da 4let, redesenhado com traço mais grosso para ser legível em 16 px. Arquivos: `identidade/favicon-4let.svg` e `identidade/favicon-4let.png` (512 px). Anterior em `identidade/favicon-anterior-placeholder.png`.
+- **Onde:** painel da Stays → Imagens personalizadas (`/i/customimages`) → Favicon.
+- **Conferido no ar:** ícones PNG (16 a 192 px) e o do iPhone, em PT/EN/ES. O endereço antigo `/favicon.ico` ainda devolvia a imagem velha logo depois da troca (cache de 24 h da Stays); conferir em 27/12.
+- **Mesma tela, ainda com imagem de teste:** logo da empresa, versão mobile, telas internas e impressos (contrato, fatura, recibos). Não foram alterados.
