@@ -587,3 +587,11 @@ Relatório: reserva UW01J, Pix aprovado, saldo de R$ 157,00 pendente na Stays. �
 - **Se não disparar:** pedir à Stays ou enviar pelo checkout, o que exige um serviço de e-mail.
 - **Arquivos:** `emails/client_cancel_notify-{pt,en,es}.*`; texto anterior em `emails/client_cancel_notify-backup-2026-12-26.txt`. Desfazer = "Carregar modelo padrão" (PT/EN).
 - **Visto e não alterado:** ao reservar, o hóspede recebe dois e-mails. O padrão "Confirme sua reserva conosco!" (`booking_confirmation_status`) sai sem link de pagamento, sem telefone ("contato conosco pelo e informe") e diz só a data do prazo, sem os 15 minutos.
+
+## Degradê do topo também no celular (28/12)
+
+- **Antes:** o cabeçalho transparente com degradê sobre a foto só existia a partir de 992 px. No celular e no tablet era uma faixa creme acima da foto.
+- **Agora:** mesmo visual em todas as larguras: transparente com degradê no topo, creme ao rolar. Só na home. O menu lateral do celular continua creme com texto escuro.
+- **Como (head_section):** as regras que já existiam saíram de dentro do `@media (min-width:992px)` (linhas 36 a 44 e 88 a 90) e entrou uma regra para o `#mobile-menu` até 767 px. Não foi duplicado nada por causa do limite.
+- **Tamanho do head_section:** 99.821 caracteres (limite de 100.000). **Restam 179:** a próxima mudança precisa antes liberar espaço.
+- **Backup:** `identidade/pagina-no-ar-2026-12-28-backup.html`. Desfazer = voltar essas linhas para dentro do `@media (min-width:992px)`.
