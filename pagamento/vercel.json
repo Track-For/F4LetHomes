@@ -5,7 +5,8 @@
   "outputDirectory": "public",
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/r/:code", "destination": "/" }
+    { "source": "/r/:code", "destination": "/" },
+    { "source": "/cancelar/:code", "destination": "/cancelar" }
   ],
   "headers": [
     {

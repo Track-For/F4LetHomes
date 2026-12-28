@@ -595,3 +595,24 @@ Relatório: reserva UW01J, Pix aprovado, saldo de R$ 157,00 pendente na Stays. �
 - **Como (head_section):** as regras que já existiam saíram de dentro do `@media (min-width:992px)` (linhas 36 a 44 e 88 a 90) e entrou uma regra para o `#mobile-menu` até 767 px. Não foi duplicado nada por causa do limite.
 - **Tamanho do head_section:** 99.821 caracteres (limite de 100.000). **Restam 179:** a próxima mudança precisa antes liberar espaço.
 - **Backup:** `identidade/pagina-no-ar-2026-12-28-backup.html`. Desfazer = voltar essas linhas para dentro do `@media (min-width:992px)`.
+
+## Cadastro obrigatório do hóspede principal (28/12, branch `campos-obrigatorios`, no ar)
+
+- **Pedido do Lucio:** nome, endereço com CEP, profissão, nascimento, sexo, documento, telefone, e-mail e horários previstos obrigatórios para o hóspede principal. Acompanhantes continuam opcionais.
+- **Formulário da reserva (Stays):** telefone, e-mail, nascimento, documento e endereço com CEP já eram obrigatórios para quem não tem conta. Nome e sobrenome passaram a ser marcados como obrigatórios pelo `cancelamento.js`, que o site já carrega. Nenhuma configuração da Stays mudou e o head_section não foi tocado.
+- **Página de pagamento:** profissão, sexo e horários previstos (a Stays não tem esses campos no formulário) são pedidos antes das formas de pagamento. Quem já tem conta e está sem endereço ou nascimento também preenche ali.
+- **Onde fica:** sexo, nascimento e endereço no cadastro do hóspede; profissão, sexo e horários na observação interna da reserva, numa linha que começa com "Dados do hóspede (site)". Só preenche o que está vazio e não apaga a observação que já existia. O horário previsto não muda o horário oficial da reserva.
+- **Se a Stays falhar ao gravar,** o pagamento segue e o log mostra "CONFERIR: cadastro do hóspede não gravado".
+- **Limites:** a Stays aceita CPF, CNPJ ou passaporte no formulário; RG não aparece como opção. A política de privacidade não cita o campo "sexo".
+- **Testes:** 39 automáticos e conferência no navegador em PT/EN/ES, com reservas simuladas. **Falta** uma reserva real para ver a gravação na Stays.
+- **Publicação:** `vercel deploy --prod` de uma cópia só com a pasta `pagamento` (o projeto usa Root Directory `pagamento`). **A `main` ainda não tem esta mudança:** juntar a branch antes do próximo push na `main`, senão a publicação automática volta à versão anterior.
+- **Desfazer:** promover na Vercel a publicação de 25/12 (`dpl_DzLVqSu5du6D1v9pvKYigkHeqRHo`).
+
+## Cancelamento pelo hóspede (28/12, branch `cancelamento-pelo-site`, SEM publicar)
+
+- **O que faz:** em `/cancelar/CODIGO`, o hóspede confirma com o e-mail e o telefone da reserva; a reserva é cancelada na Stays e lida de volta antes de dizer que deu certo. O aviso que hoje manda para o WhatsApp passa a levar a essa página.
+- **Não devolve dinheiro:** a página diz que o reembolso segue a Política de Cancelamento e que a equipe confirma o valor. Pix gerado e não pago deixa de valer.
+- **Ficam com a equipe:** reserva de outro canal, no dia do check-in ou depois, e pagamento ainda sendo lançado.
+- **Desligado por padrão:** só funciona com `CANCEL_ENABLED=1` na Vercel.
+- **Testes:** 45 automáticos e tela em PT/EN/ES, com reservas simuladas. **Falta** provar com uma reserva real que a Stays libera as datas.
+- **Decidir com o Lucio antes de publicar:** prazo de devolução do Pix (a política promete até 24 h; em 28/12 ele falou em até 5 dias).

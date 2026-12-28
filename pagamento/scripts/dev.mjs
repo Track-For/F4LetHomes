@@ -29,7 +29,7 @@ http.createServer(async (req, res) => {
     const mod = await import(`${file}?t=${Date.now()}`);
     return mod.default(req, res);
   }
-  let file = url.pathname.startsWith('/r/') || url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+  let file = url.pathname.startsWith('/r/') || url.pathname === '/' ? 'index.html' : /^\/cancelar(\/|$)/.test(url.pathname) ? 'cancelar.html' : url.pathname.slice(1);
   file = path.join(root, 'public', file);
   if (!file.startsWith(path.join(root, 'public')) || !fs.existsSync(file)) { res.statusCode = 404; return res.end('404'); }
   res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');

@@ -34,6 +34,8 @@ export function env() {
     // Desconto no Pix, em %, sobre o valor em aberto (decisão do Lucio em 24/11/2026: 5%). 0 desliga.
     pixDiscountPercent: pct('PIX_DISCOUNT_PERCENT', 5),
     statementDescriptor: (process.env.STATEMENT_DESCRIPTOR || '4LETHOMES').slice(0, 13),
+    // Cancelamento pelo hóspede (/cancelar/CODIGO). Só liga com 1.
+    cancelEnabled: process.env.CANCEL_ENABLED === '1',
     mockStays: process.env.MOCK_STAYS === '1',
   };
 }

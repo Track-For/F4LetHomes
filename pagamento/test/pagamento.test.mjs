@@ -530,3 +530,59 @@ test('cadastro: reserva paga, cancelada, de outro canal ou confirmada no meio do
   assert.equal(db.reservations.TESTE1.type, 'booked');
   assert.equal(db.reservations.TESTE1.internalNote, undefined);
 });
+
+// ---------- cancelamento pelo hóspede (28/12/2026) ----------
+const cancelApi = (await import('../api/cancel.js')).default;
+const ID = { email: ' Hospede@Exemplo.com ', phone: '(62) 99999-0000', confirm: true };
+const cancel = (body) => call(cancelApi, { method: 'POST', body: { code: 'TESTE1', ...ID, ...body } });
+const future = () => { for (const r of Object.values(db.reservations)) { r.checkInDate = '2099-01-10'; r.checkOutDate = '2099-01-12'; } };
+
+test('cancelar: desligado por padrão', async () => {
+  delete process.env.CANCEL_ENABLED; future();
+  assert.equal((await cancel()).status, 503);
+  assert.equal(db.reservations.TESTE1.type, 'reserved');
+});
+
+test('cancelar: exige confirmação, e-mail e telefone certos, sem dizer qual errou', async () => {
+  process.env.CANCEL_ENABLED = '1'; future();
+  assert.equal((await cancel({ confirm: false })).status, 400);
+  const wrong = [await cancel({ email: 'outra@exemplo.com' }), await cancel({ phone: '62988887777' }), await cancel({ phone: '0000' }), await cancel({ email: '' }), await cancel({ code: 'NAOEXISTE' })];
+  for (const r of wrong) { assert.equal(r.status, 403); assert.deepEqual(r.body, { error: 'identity' }); }
+  assert.equal(db.reservations.TESTE1.type, 'reserved');
+  db.clients.C1.phones = [];
+  assert.equal((await cancel()).status, 403);
+});
+
+test('cancelar: reserva paga é cancelada, sem devolver dinheiro sozinho; repetir não dá erro', async () => {
+  process.env.CANCEL_ENABLED = '1'; future();
+  assert.deepEqual((await cancel({ code: 'TESTE2' })).body, { canceled: true });
+  assert.equal(db.reservations.TESTE2.type, 'canceled');
+  assert.equal(db.reservations.TESTE2.isGuestCancellationRequested, true);
+  assert.equal(mpRefunds.length, 0);
+  assert.deepEqual((await cancel({ code: 'TESTE2' })).body, { canceled: true });
+});
+
+test('cancelar: Pix em aberto deixa de valer', async () => {
+  process.env.CANCEL_ENABLED = '1'; future();
+  const p = mpPayment({ status: 'pending', payment_method_id: 'pix' });
+  assert.equal((await cancel()).body.canceled, true);
+  assert.deepEqual(mpCancels, [String(p.id)]);
+});
+
+test('cancelar: outro canal, no dia do check-in e reserva bloqueada ficam com a equipe', async () => {
+  process.env.CANCEL_ENABLED = '1'; future();
+  assert.deepEqual((await cancel({ code: 'TESTE3' })).body, { error: 'channel' });
+  db.reservations.TESTE1.checkInDate = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  assert.deepEqual((await cancel()).body, { error: 'needs_team' });
+  future(); db.reservations.TESTE1.type = 'blocked';
+  assert.deepEqual((await cancel()).body, { error: 'needs_team' });
+});
+
+test('cancelar: só diz que cancelou depois de ler de volta', async () => {
+  process.env.CANCEL_ENABLED = '1'; future();
+  stays._mockHook((method) => { if (method === 'PATCH') throw new Error('fora do ar'); });
+  assert.deepEqual((await cancel()).body, { error: 'not_canceled' });
+  // A Stays cancelou, mas a resposta se perdeu.
+  stays._mockHook((method, path, body) => { if (method === 'PATCH' && body.type === 'canceled') { db.reservations.TESTE1.type = 'canceled'; throw new Error('resposta perdida'); } });
+  assert.deepEqual((await cancel()).body, { canceled: true });
+});

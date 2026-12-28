@@ -112,3 +112,10 @@ button.btn:disabled { opacity: .6; cursor: wait; }
 .profile .field .field-error { margin: 4px 0 0; }
 .profile .btn { width: 100%; margin-bottom: 14px; }
 @media (max-width: 480px) { .profile .third, .profile .wide { grid-column: span 6; } }
+
+/* Página de cancelamento */
+.profile .check { display: flex; gap: 12px; align-items: flex-start; }
+.profile .check input { flex: none; width: 24px; min-height: 24px; height: 24px; margin: 0; -webkit-appearance: auto; appearance: auto; accent-color: var(--ink); }
+.profile .check label { margin: 0; font-size: 16px; }
+#help { margin: 4px 0 0; font-size: 14px; }
+#help a { color: var(--ink); }

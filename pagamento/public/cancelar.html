@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Cancelar reserva · 4let Homes</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><a class="brand" id="brand" href="https://www.f4let.com">4let <span>homes.</span></a></header>
+<main class="wrap">
+  <h1 data-t="title"></h1>
+  <p class="lead" data-t="lead"></p>
+  <div class="grid">
+    <aside class="card summary" id="summary" aria-live="polite"><div class="skeleton"></div></aside>
+    <section class="card">
+      <div id="message" class="message" role="status" tabindex="-1" hidden></div>
+      <form id="cancel" class="profile" novalidate hidden>
+        <h2 data-t="refundTitle"></h2>
+        <p class="hint"><span data-t="refund"></span> <a id="policy" data-t="policy" target="_blank" rel="noopener"></a></p>
+        <div class="fields">
+          <div class="field"><label for="email" data-t="email"></label><input id="email" type="email" autocomplete="email" required aria-describedby="error"></div>
+          <div class="field"><label for="phone" data-t="phone"></label><input id="phone" type="tel" autocomplete="tel" required aria-describedby="error"></div>
+          <div class="field check"><input id="ok" type="checkbox" required aria-describedby="error"><label for="ok" data-t="ok"></label></div>
+        </div>
+        <p class="field-error" id="error" role="alert" hidden></p>
+        <button class="btn" id="send" type="submit" data-t="send"></button>
+      </form>
+      <p class="hint" id="help" hidden><a id="wa" data-t="wa" target="_blank" rel="noopener"></a></p>
+    </section>
+  </div>
+</main>
+<script src="/cancelar.js"></script>
+</body>
+</html>

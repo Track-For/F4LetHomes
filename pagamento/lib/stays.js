@@ -30,11 +30,11 @@ async function call(method, path, body) {
 const mockDb = {
   reservations: {
     TESTE1: { _id: 'm1', id: 'TESTE1', _idclient: 'C1', type: 'reserved', checkInDate: '2026-12-23', checkInTime: '14:00', checkOutDate: '2026-12-25', checkOutTime: '11:00', guests: 2, _idlisting: 'L1', price: { currency: 'BRL', _f_total: 933 }, stats: { _f_totalPaid: 0 } },
-    TESTE2: { _id: 'm2', id: 'TESTE2', type: 'booked', checkInDate: '2027-01-10', checkOutDate: '2027-01-12', guests: 1, _idlisting: 'L1', price: { currency: 'BRL', _f_total: 500 }, stats: { _f_totalPaid: 500 } },
-    TESTE3: { _id: 'm3', id: 'TESTE3', type: 'booked', checkInDate: '2027-02-01', checkOutDate: '2027-02-04', guests: 2, _idlisting: 'L1', partner: { _id: 'p1', name: 'API expedia' }, partnerCode: '2539590648', price: { currency: 'BRL', _f_total: 700 }, stats: { _f_totalPaid: 0 } },
+    TESTE2: { _id: 'm2', id: 'TESTE2', _idclient: 'C1', type: 'booked', checkInDate: '2027-01-10', checkOutDate: '2027-01-12', guests: 1, _idlisting: 'L1', price: { currency: 'BRL', _f_total: 500 }, stats: { _f_totalPaid: 500 } },
+    TESTE3: { _id: 'm3', id: 'TESTE3', _idclient: 'C1', type: 'booked', checkInDate: '2027-02-01', checkOutDate: '2027-02-04', guests: 2, _idlisting: 'L1', partner: { _id: 'p1', name: 'API expedia' }, partnerCode: '2539590648', price: { currency: 'BRL', _f_total: 700 }, stats: { _f_totalPaid: 0 } },
   },
   payments: {},
-  clients: { C1: { _id: 'C1', kind: 'person', fName: 'Hóspede', lName: 'Teste', email: 'hospede@exemplo.com' } },
+  clients: { C1: { _id: 'C1', kind: 'person', fName: 'Hóspede', lName: 'Teste', email: 'hospede@exemplo.com', phones: [{ iso: '+5562999990000' }] } },
   providers: [{ _id: 'b0', type: 'bank', internalName: 'Virtual bank' }, { _id: 'b1', type: 'bank', internalName: 'Checkout 4let (cartão/Pix)' }],
   listings: { L1: { _id: 'L1', id: 'T1905VPN', _mstitle: { pt_BR: '4let Verano Ponta Negra (teste)', en_US: '4let Verano Ponta Negra (test)' } } },
 };
@@ -96,6 +96,7 @@ export const stays = {
   getClient: (id) => api('GET', `/booking/clients/${encodeURIComponent(id)}`),
   updateClient: (id, data) => api('PATCH', `/booking/clients/${encodeURIComponent(id)}`, data),
   setNote: (code, type, internalNote) => api('PATCH', `/booking/reservations/${encodeURIComponent(code)}`, { type, internalNote }),
+  cancel: (code, cancelMessage) => api('PATCH', `/booking/reservations/${encodeURIComponent(code)}`, { type: 'canceled', cancelMessage, isGuestCancellationRequested: true }),
   // Conta financeira dos lançamentos. Precisa achar exatamente uma: nunca lança na conta errada.
   paymentProviderId: async () => {
     const { staysPaymentProviderId: id, staysPaymentProviderName: name } = env();
