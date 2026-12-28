@@ -37,6 +37,14 @@
           <p id="countdown-note"></p>
         </div>
         <div id="message" class="message" role="status" hidden></div>
+        <form id="profile" class="profile" hidden novalidate>
+          <h2 data-i18n="pfTitle">Falta pouco: complete seu cadastro</h2>
+          <p class="hint" data-i18n="pfLead">São dados do hóspede principal, exigidos para a hospedagem. Os dos acompanhantes ficam para o check-in.</p>
+          <div class="fields" id="profile-fields"></div>
+          <p class="field-error" id="profile-error" role="alert" hidden></p>
+          <button class="btn" type="submit" id="profile-send" data-i18n="pfSend">Continuar para o pagamento</button>
+          <p class="hint"><a id="privacy" data-i18n="pfPrivacy" target="_blank" rel="noopener">Como a 4let cuida dos seus dados</a></p>
+        </form>
         <div id="review" hidden>
           <h3 data-i18n="checkInInstructionsTitle">Instruções de check-in</h3>
           <p data-i18n="checkInInstructions">Informe seu horário de chegada à 4let Homes e confira se seus dados de contato estão corretos. Se precisar chegar fora do horário combinado, avise a Central de Reservas ou o concierge com antecedência. O link para o check-in online é enviado após a confirmação do pagamento integral.</p>

@@ -90,3 +90,25 @@ h1 { font-weight: 300; font-size: clamp(30px, 5vw, 44px); line-height: 1.1; marg
 #pix-code { width: 100%; padding: 8px; border: 1px solid var(--line); font: inherit; }
 button.btn { border: 0; cursor: pointer; font-family: inherit; }
 button.btn:disabled { opacity: .6; cursor: wait; }
+
+/* Cadastro do hóspede principal, antes do pagamento (28/12/2026) */
+.profile h2 { margin: 0 0 6px; font-size: 22px; font-weight: 400; line-height: 1.25; }
+.profile .hint { margin: 0 0 18px; font-size: 14px; color: var(--muted); }
+.profile .hint a { color: inherit; }
+.profile .fields { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-bottom: 20px; }
+.profile .field { grid-column: span 6; min-width: 0; }
+.profile .half { grid-column: span 3; }
+.profile .third { grid-column: span 2; }
+.profile .wide { grid-column: span 4; }
+.profile label { display: block; margin-bottom: 6px; font-size: 14px; }
+.profile input, .profile select {
+  width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid #a89b8d; border-radius: 0; background: #fff;
+  color: var(--ink); font: inherit; font-size: 16px; -webkit-appearance: none; appearance: none;
+}
+.profile select { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%232b231d' stroke-width='1.5'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; padding-right: 36px; }
+.profile input:focus-visible, .profile select:focus-visible, .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.profile [aria-invalid="true"] { border-color: var(--err); }
+.field-error { margin: 0 0 14px; color: var(--err); font-size: 14px; }
+.profile .field .field-error { margin: 4px 0 0; }
+.profile .btn { width: 100%; margin-bottom: 14px; }
+@media (max-width: 480px) { .profile .third, .profile .wide { grid-column: span 6; } }

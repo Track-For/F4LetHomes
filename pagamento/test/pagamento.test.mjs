@@ -177,7 +177,7 @@ test('pagamento pendente ou recusado não mexe na reserva', async () => {
 test('GET /api/reservation: resumo sem dados pessoais e estados', async () => {
   const a = await call(reservationApi, { query: { code: 'teste1' } });
   assert.equal(a.status, 200);
-  assert.deepEqual(Object.keys(a.body).sort(), ['checkIn', 'checkInTime', 'checkOut', 'checkOutTime', 'code', 'currency', 'due', 'guests', 'hold', 'listing', 'paid', 'payment', 'state', 'total'].sort());
+  assert.deepEqual(Object.keys(a.body).sort(), ['ask', 'checkIn', 'checkInTime', 'checkOut', 'checkOutTime', 'code', 'currency', 'due', 'guests', 'hold', 'listing', 'paid', 'payment', 'state', 'total'].sort());
   assert.equal(a.body.checkInTime, '14:00');
   assert.equal(a.body.checkOutTime, '11:00');
   assert.equal(a.body.state, 'payable');
@@ -466,4 +466,67 @@ test('lança na conta financeira do checkout; sem achar exatamente uma, falha em
   db.providers = [{ _id: 'b0', internalName: 'Virtual bank' }];
   await assert.rejects(confirmPayment(String(p.id)), /0 encontradas/);
   assert.equal((db.payments.TESTE1 || []).length, 0);
+});
+
+// ---------- cadastro do hóspede principal (28/12/2026) ----------
+const profileApi = (await import('../api/guest-profile.js')).default;
+const FULL = { code: 'TESTE1', profession: 'Professora', gender: 'f', arrival: '15:30', departure: '10:00', birthDate: '1990-02-28', address: { country: 'BR', zip: '74150030', street: 'Av. Portugal', number: '1148', additional: '', region: 'Setor Marista', city: 'Goiânia', state: 'go' } };
+const post = (body) => call(profileApi, { method: 'POST', body });
+
+test('cadastro: a reserva diz só o nome do que falta, sem expor dados', async () => {
+  db.clients.C1.gender = 'm';
+  const r = await call(reservationApi, { query: { code: 'TESTE1' } });
+  assert.deepEqual([...r.body.ask].sort(), ['address', 'arrival', 'birthDate', 'departure', 'profession']);
+  assert.doesNotMatch(JSON.stringify(r.body), /hospede@exemplo|Hóspede Teste/);
+});
+
+test('cadastro: grava, preserva a observação que existia e não pergunta de novo', async () => {
+  db.reservations.TESTE1.internalNote = 'Cliente antigo';
+  assert.deepEqual((await post(FULL)).body, { saved: true });
+  assert.equal(db.clients.C1.gender, 'f');
+  assert.equal(db.clients.C1.address.zip, '74150-030');
+  assert.equal(db.clients.C1.address.stateCode, 'GO');
+  assert.match(db.reservations.TESTE1.internalNote, /^Cliente antigo\nDados do hóspede \(site\): Profissão: Professora · Sexo: feminino · Chegada prevista: 15:30 · Saída prevista: 10:00$/);
+  assert.equal(db.reservations.TESTE1.type, 'reserved');
+  assert.deepEqual((await call(reservationApi, { query: { code: 'TESTE1' } })).body.ask, []);
+  assert.equal((await post({ ...FULL, profession: 'Outra' })).status, 409);
+});
+
+test('cadastro: não troca dado que o hóspede já tem', async () => {
+  Object.assign(db.clients.C1, { gender: 'm', birthDate: '1980-01-01', address: { street: 'Rua A', city: 'Natal', zip: '59000-000', countryCode: 'BR' } });
+  assert.equal((await post(FULL)).body.saved, true);
+  assert.equal(db.clients.C1.gender, 'm');
+  assert.equal(db.clients.C1.birthDate, '1980-01-01');
+  assert.equal(db.clients.C1.address.street, 'Rua A');
+});
+
+test('cadastro: recusa campo vazio ou inválido e aceita estrangeiro sem CEP', async () => {
+  const bad = await post({ ...FULL, profession: ' ', gender: 'x', arrival: '25:00', birthDate: '2027-02-30', address: { country: 'BR', zip: '123' } });
+  assert.equal(bad.status, 400);
+  assert.deepEqual([...bad.body.fields].sort(), ['arrival', 'birthDate', 'city', 'gender', 'number', 'profession', 'region', 'state', 'street', 'zip']);
+  assert.equal(db.reservations.TESTE1.internalNote, undefined);
+  assert.equal((await post({ ...FULL, gender: 'na', address: { country: 'IE', street: 'Main St', number: '5', city: 'Cork' } })).body.saved, true);
+  assert.equal(db.clients.C1.gender, undefined);
+});
+
+test('cadastro: Stays falhando não impede o pagamento, e o que o cadastro recusou vai para a observação', async () => {
+  stays._mockHook((method, path) => { if (method === 'PATCH' && path.includes('/clients/')) throw new Error('fora do ar'); });
+  assert.equal((await post(FULL)).body.saved, true);
+  assert.match(db.reservations.TESTE1.internalNote, /Nascimento: 1990-02-28 · Endereço: BR, 74150-030, Av\. Portugal/);
+  delete db.reservations.TESTE1.internalNote;
+  stays._mockHook((method) => { if (method === 'PATCH') throw new Error('fora do ar'); });
+  const r = await post(FULL);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.saved, false);
+  stays._mockHook((method, path) => { if (path.includes('/clients/')) throw new Error('fora do ar'); });
+  assert.deepEqual((await call(reservationApi, { query: { code: 'TESTE1' } })).body.ask.sort(), ['arrival', 'departure', 'gender', 'profession']);
+});
+
+test('cadastro: reserva paga, cancelada, de outro canal ou confirmada no meio do caminho não é alterada', async () => {
+  for (const code of ['TESTE2', 'TESTE3']) assert.equal((await post({ ...FULL, code })).status, 409);
+  let reads = 0;
+  stays._mockHook((method, path) => { if (method === 'GET' && path === '/booking/reservations/TESTE1' && ++reads === 2) db.reservations.TESTE1.type = 'booked'; });
+  assert.equal((await post(FULL)).body.saved, false);
+  assert.equal(db.reservations.TESTE1.type, 'booked');
+  assert.equal(db.reservations.TESTE1.internalNote, undefined);
 });

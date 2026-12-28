@@ -3,6 +3,7 @@
 import { handler, send, reservationCode } from '../lib/http.js';
 import { payableReservation, stays, listingTitle } from '../lib/stays.js';
 import { checkoutState } from '../lib/confirm.js';
+import { profileAsk } from '../lib/profile.js';
 
 export default handler(['GET'], async (req, res) => {
   const code = reservationCode(req.query?.code);
@@ -14,11 +15,14 @@ export default handler(['GET'], async (req, res) => {
   } catch (e) {
     console.error('listing', code, e.message);
   }
+  const hold = r.type === 'reserved' && state === 'payable';
   send(res, 200, {
     code,
     state, // payable | paid | confirming | unavailable | channel
     // Só a pré-reserva tem prazo. Reserva confirmada nunca mostra contador nem aviso de expiração.
-    hold: r.type === 'reserved' && state === 'payable',
+    hold,
+    // Nomes dos campos do cadastro que faltam (nunca os valores).
+    ask: hold ? await profileAsk(r) : [],
     payment: state === 'paid' || state === 'confirming' ? payment : null,
     listing,
     checkIn: r.checkInDate,

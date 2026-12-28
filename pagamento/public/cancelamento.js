@@ -40,8 +40,19 @@
     if (target && target.textContent.trim().length < 80) target.style.display = 'none';
     show(r[1].toLowerCase(), r[2].toUpperCase());
   }
+  // Reserva: nome e sobrenome do hóspede principal obrigatórios já no formulário (28/12/2026). A Stays só reclamava
+  // no fim, em inglês. Os outros campos dela já são obrigatórios; os que ela não tem ficam na página de pagamento.
+  function requireNames() {
+    if (!/^\/customer\/(pt|en|es)\/booking(?:\/|$)/i.test(location.pathname)) return;
+    ['firstname', 'lastname'].forEach(function (id) {
+      var i = document.querySelector('#booking-guest-address-information-form #' + id);
+      if (i && !i.required) i.required = true;
+    });
+  }
   function start() {
+    requireNames();
     new MutationObserver(function (list) {
+      requireNames();
       list.forEach(function (m) { if (m.type === 'characterData') check(m.target); else m.addedNodes.forEach(check); });
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
   }

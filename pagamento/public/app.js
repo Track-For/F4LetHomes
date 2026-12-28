@@ -9,6 +9,12 @@
 
   var T = {
     pt: {
+      pfTitle: 'Falta pouco: complete seu cadastro',
+      pfLead: 'São dados do hóspede principal, exigidos para a hospedagem. Os dos acompanhantes ficam para o check-in.',
+      pfSend: 'Continuar para o pagamento', pfSending: 'Salvando...', pfPrivacy: 'Como a 4let cuida dos seus dados',
+      pfFix: 'Confira os campos marcados para continuar.', pfRequired: 'Preencha este campo.', pfZip: 'O CEP tem 8 números.', pfPick: 'Escolha', pfOptional: ' (opcional)',
+      pf: { profession: 'Profissão', gender: 'Sexo', birthDate: 'Data de nascimento', arrival: 'Chegada prevista', departure: 'Saída prevista', country: 'País', zip: 'CEP', zipAny: 'Código postal', street: 'Endereço', number: 'Número', additional: 'Complemento', region: 'Bairro', city: 'Cidade', state: 'Estado (UF)', stateAny: 'Estado ou província' },
+      pfGender: { f: 'Feminino', m: 'Masculino', na: 'Prefiro não informar' },
       slow: 'Seu pagamento foi aprovado e suas datas estão guardadas. A confirmação está demorando um pouco mais. Não pague de novo: a confirmação chega por e-mail.',
       contact: 'Falar com a 4let Homes', contactText: function (c) { return 'Olá! Paguei a reserva ' + c + ' e quero acompanhar a confirmação.'; },
       paidPix: 'Pago no Pix', paidCard: 'Pago no cartão', discount: 'Desconto do Pix', balance: 'Saldo a pagar',
@@ -41,6 +47,12 @@
       refunded: 'Este pagamento chegou depois que a pré-reserva foi cancelada e foi devolvido integralmente. Se ainda quiser essas datas, faça uma nova reserva no site.',
     },
     en: {
+      pfTitle: 'Almost there: complete your details',
+      pfLead: 'These are the main guest details required for the stay. Other guests can give theirs at check-in.',
+      pfSend: 'Continue to payment', pfSending: 'Saving...', pfPrivacy: 'How 4let handles your data',
+      pfFix: 'Check the highlighted fields to continue.', pfRequired: 'Fill in this field.', pfZip: 'A Brazilian CEP has 8 digits.', pfPick: 'Choose', pfOptional: ' (optional)',
+      pf: { profession: 'Occupation', gender: 'Sex', birthDate: 'Date of birth', arrival: 'Arrival time', departure: 'Departure time', country: 'Country', zip: 'Postal code (CEP)', zipAny: 'Postal code', street: 'Street address', number: 'Number', additional: 'Apartment, unit', region: 'Neighborhood', city: 'City', state: 'State (UF)', stateAny: 'State or province' },
+      pfGender: { f: 'Female', m: 'Male', na: 'Prefer not to say' },
       slow: 'Your payment was approved and your dates are held. The confirmation is taking a little longer. Please do not pay again: you will get the confirmation by e-mail.',
       contact: 'Contact 4let Homes', contactText: function (c) { return 'Hello! I paid for booking ' + c + ' and would like to follow the confirmation.'; },
       paidPix: 'Paid with Pix', paidCard: 'Paid by card', discount: 'Pix discount', balance: 'Balance due',
@@ -73,6 +85,12 @@
       refunded: 'This payment arrived after the pre-booking was cancelled and has been fully refunded. If you still want these dates, please make a new booking on the website.',
     },
     es: {
+      pfTitle: 'Falta poco: completa tus datos',
+      pfLead: 'Son los datos del huésped principal, exigidos para el alojamiento. Los de los acompañantes quedan para el check-in.',
+      pfSend: 'Continuar al pago', pfSending: 'Guardando...', pfPrivacy: 'Cómo cuida 4let tus datos',
+      pfFix: 'Revisa los campos marcados para continuar.', pfRequired: 'Completa este campo.', pfZip: 'El CEP tiene 8 números.', pfPick: 'Elige', pfOptional: ' (opcional)',
+      pf: { profession: 'Profesión', gender: 'Sexo', birthDate: 'Fecha de nacimiento', arrival: 'Llegada prevista', departure: 'Salida prevista', country: 'País', zip: 'Código postal (CEP)', zipAny: 'Código postal', street: 'Dirección', number: 'Número', additional: 'Piso, departamento', region: 'Barrio', city: 'Ciudad', state: 'Estado (UF)', stateAny: 'Estado o provincia' },
+      pfGender: { f: 'Femenino', m: 'Masculino', na: 'Prefiero no informar' },
       slow: 'Tu pago fue aprobado y tus fechas están guardadas. La confirmación está tardando un poco más. No pagues de nuevo: la confirmación llegará por correo electrónico.',
       contact: 'Hablar con 4let Homes', contactText: function (c) { return '¡Hola! Pagué la reserva ' + c + ' y quiero seguir la confirmación.'; },
       paidPix: 'Pagado con Pix', paidCard: 'Pagado con tarjeta', discount: 'Descuento de Pix', balance: 'Saldo a pagar',
@@ -171,7 +189,7 @@
     expired = false;
     stopCountdown();
     if (paymentBrick) { Promise.resolve(paymentBrick.unmount()).catch(console.error); paymentBrick = null; }
-    ['review', 'paymentBrick_container', 'pix-instructions', 'statusScreenBrick_container'].forEach(function (id) { $(id).hidden = true; });
+    ['profile', 'review', 'paymentBrick_container', 'pix-instructions', 'statusScreenBrick_container'].forEach(function (id) { $(id).hidden = true; });
     var back = $('expired-back'); if (back) back.remove();
   }
   function showApproved(r) {
@@ -197,6 +215,7 @@
     expired = true;
     stopCountdown();
     if (paymentBrick) Promise.resolve(paymentBrick.unmount()).catch(console.error);
+    $('profile').hidden = true;
     $('review').hidden = true;
     $('paymentBrick_container').hidden = true;
     $('pix-instructions').hidden = true;
@@ -351,6 +370,115 @@
     poll(payment.id);
   }
 
+  // ---------- cadastro do hóspede principal (28/12/2026) ----------
+  // O servidor diz só os NOMES dos campos que faltam. Se ele não conseguir gravar, o pagamento segue assim mesmo.
+  var COUNTRIES = 'AF ZA AL DE AD AO AG SA DZ AR AM AW AU AT AZ BS BH BD BB BE BZ BJ BM BY BO BA BW BR BN BG BF BI BT CV CM KH CA QA KZ TD CL CN CY CO KM CG CD KP KR CI CR HR CU CW DK DJ DM EG SV AE EC ER SK SI ES US EE SZ ET FJ PH FI FR GA GM GH GE GI GD GR GP GT GG GY GF GN GQ GW HT HN HK HU YE KY IM IN ID IQ IR IE IS IL IT JM JP JE JO KW LA LS LV LB LR LY LI LT LU MO MK MG MY MW MV ML MT MA MQ MU MR MX MM FM MZ MD MC MN ME NA NR NP NI NE NG NO NC NZ OM NL PW PS PA PG PK PY PE PF PL PR PT KE KG GB CF DO RE RO RW RU WS SM LC KN VC ST SN SL RS SC SG SY SO LK SD SS SE CH SR TH TW TZ TJ TL TG TO TT TN TM TR TV UA UG UY UZ VU VA VE VN ZM ZW'.split(' ');
+  var UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+  function countryOptions() {
+    var names; try { names = new Intl.DisplayNames([LOCALE], { type: 'region' }); } catch (e) {}
+    return COUNTRIES.map(function (c) { return [c, names ? names.of(c) : c]; }).sort(function (a, b) { return a[1].localeCompare(b[1], LOCALE); });
+  }
+  function field(name, size, opt) {
+    opt = opt || {};
+    var id = 'pf-' + name, el;
+    var box = document.createElement('div'); box.className = 'field ' + size;
+    var lab = document.createElement('label'); lab.htmlFor = id; lab.textContent = T.pf[name] + (opt.optional ? T.pfOptional : '');
+    if (opt.options) {
+      el = document.createElement('select');
+      if (!opt.value) el.add(new Option(T.pfPick, ''));
+      opt.options.forEach(function (o) { el.add(new Option(o[1], o[0])); });
+    } else { el = document.createElement('input'); el.type = opt.type || 'text'; if (opt.max) el.maxLength = opt.max; if (opt.mode) el.inputMode = opt.mode; }
+    el.id = id; el.name = name; el.required = !opt.optional; if (opt.auto) el.autocomplete = opt.auto; if (opt.value) el.value = opt.value;
+    var err = document.createElement('p'); err.className = 'field-error'; err.id = id + '-error'; err.hidden = true;
+    el.setAttribute('aria-describedby', err.id);
+    el.addEventListener('input', function () { fieldError(name, ''); });
+    box.appendChild(lab); box.appendChild(el); box.appendChild(err);
+    $('profile-fields').appendChild(box);
+    return el;
+  }
+  function fieldError(name, text) {
+    var el = $('pf-' + name); if (!el) return;
+    if (text) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+    $('pf-' + name + '-error').textContent = text; $('pf-' + name + '-error').hidden = !text;
+  }
+  function addressFields() {
+    var country = field('country', '', { options: countryOptions(), value: 'BR', auto: 'country' });
+    var zip = field('zip', 'third', { mode: 'numeric', max: 12, auto: 'postal-code' });
+    field('street', 'wide', { max: 120, auto: 'address-line1' });
+    field('number', 'third', { max: 12 });
+    field('additional', 'wide', { max: 60, optional: true, auto: 'address-line2' });
+    field('region', '', { max: 80 });
+    field('city', 'wide', { max: 80, auto: 'address-level2' });
+    var state = field('state', 'third', { max: 60, auto: 'address-level1' });
+    var last = '';
+    function sync() {
+      var br = country.value === 'BR';
+      [['zip', br ? T.pf.zip : T.pf.zipAny], ['region', T.pf.region], ['state', br ? T.pf.state : T.pf.stateAny]].forEach(function (x) {
+        $('pf-' + x[0]).required = br; fieldError(x[0], '');
+        document.querySelector('label[for="pf-' + x[0] + '"]').textContent = x[1] + (br ? '' : T.pfOptional);
+      });
+      zip.inputMode = br ? 'numeric' : 'text';
+    }
+    country.addEventListener('change', sync); sync();
+    zip.addEventListener('input', function () {
+      var cep = zip.value.replace(/\D/g, '');
+      if (country.value !== 'BR' || cep.length !== 8 || cep === last) return;
+      last = cep;
+      fetch('https://viacep.com.br/ws/' + cep + '/json/').then(function (r) { return r.json(); }).then(function (d) {
+        if (!d || d.erro) return;
+        [['street', d.logradouro], ['region', d.bairro], ['city', d.localidade], ['state', d.uf]].forEach(function (x) { if (x[1]) { $('pf-' + x[0]).value = x[1]; fieldError(x[0], ''); } });
+        if (d.logradouro && document.activeElement === zip) $('pf-number').focus();
+      }).catch(function () {});
+    });
+    return state;
+  }
+  function askProfile(ask, next) {
+    var form = $('profile'), has = function (k) { return ask.indexOf(k) >= 0; }, sending = false;
+    $('profile-fields').innerHTML = '';
+    if (has('profession')) field('profession', has('gender') ? 'half' : '', { max: 60, auto: 'organization-title' });
+    if (has('gender')) field('gender', 'half', { options: Object.keys(T.pfGender).map(function (k) { return [k, T.pfGender[k]]; }) });
+    if (has('birthDate')) field('birthDate', '', { type: 'date', auto: 'bday' });
+    if (has('address')) addressFields();
+    if (has('arrival')) field('arrival', 'half', { type: 'time' });
+    if (has('departure')) field('departure', 'half', { type: 'time' });
+    $('privacy').href = ((cfg && cfg.siteUrl) || 'https://www.f4let.com') + '/' + lang + '/politica-de-privacidade';
+    form.hidden = false;
+    function showErrors(names) {
+      names.forEach(function (n) { fieldError(n, n === 'zip' && $('pf-zip') && $('pf-zip').value ? T.pfZip : T.pfRequired); });
+      $('profile-error').textContent = T.pfFix; $('profile-error').hidden = false;
+      var first = form.querySelector('[aria-invalid="true"]'); if (first) first.focus();
+    }
+    form.onsubmit = function (ev) {
+      ev.preventDefault();
+      if (sending || expired || approved) return;
+      var els = [].slice.call(form.querySelectorAll('input,select')), v = {}, address = {};
+      var bad = els.filter(function (el) {
+        var val = el.value.trim();
+        if (el.name === 'zip' && $('pf-country').value === 'BR' && val.replace(/\D/g, '').length !== 8) return true;
+        if (el.name === 'state' && $('pf-country').value === 'BR' && UFS.indexOf(val.toUpperCase()) < 0) return true;
+        return el.required && !val || !el.checkValidity();
+      }).map(function (el) { return el.name; });
+      els.forEach(function (el) { (['country', 'zip', 'street', 'number', 'additional', 'region', 'city', 'state'].indexOf(el.name) >= 0 ? address : v)[el.name] = el.value.trim(); });
+      if (bad.length) { showErrors(bad); return; }
+      $('profile-error').hidden = true;
+      if (has('address')) v.address = address;
+      v.code = code;
+      sending = true;
+      var b = $('profile-send'); b.disabled = true; b.textContent = T.pfSending;
+      var go = function () { if (expired || approved) return; form.hidden = true; next(); };
+      // 12 s sem resposta: segue para o pagamento, porque o prazo da pré-reserva está correndo.
+      var ctl = window.AbortController ? new AbortController() : null, limit = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
+      fetch('/api/guest-profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v), signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); })
+        .then(function (r) {
+          if (r.status === 400 && r.body.fields && r.body.fields.length) { showErrors(r.body.fields); return; }
+          go();
+        })
+        .catch(function (e) { console.error('cadastro', e); go(); })
+        .then(function () { clearTimeout(limit); sending = false; b.disabled = false; b.textContent = T.pfSend; });
+    };
+  }
+
   function mountPayment() {
     var attemptId = uuid();
     return bricks.create('payment', 'paymentBrick_container', {
@@ -396,6 +524,19 @@
     }).then(function (b) { paymentBrick = b; });
   }
 
+  // Revisão e pagamento na mesma tela (14/12/2026): as instruções de check-in e a política ficam acima
+  // das formas de pagamento, sem o clique extra em "Continuar para pagamento". O contador já está correndo.
+  function showPayment() {
+    $('review').hidden = false;
+    try {
+      bricks = new window.MercadoPago(cfg.publicKey, { locale: LOCALE }).bricks();
+      mountPayment().catch(function (e) { console.error(e); msg(T.loadError, 'error'); });
+    } catch (e) {
+      console.error(e);
+      msg(T.loadError, 'error');
+    }
+  }
+
   function start() {
     $('brand').href = 'https://www.f4let.com/' + lang;
     if (!code) { $('summary').hidden = true; msg(T.noCode, 'error'); return; }
@@ -414,21 +555,12 @@
         if (resv.state === 'channel') { msg(T.channel, 'error'); return; }
         if (resv.state !== 'payable') { msg(T.unavailable, 'error'); return; }
         $('policy').href = new URL('/' + lang + '/page/6a76bb54693dd40759d57741', cfg.siteUrl || 'https://www.f4let.com');
-        $('review').hidden = false;
-        // Só a pré-reserva tem prazo. Prazo já vencido: nem mostra as formas de pagamento.
+        // Só a pré-reserva tem prazo. Prazo já vencido: nem mostra o cadastro nem as formas de pagamento.
         if (resv.hold) {
           startCountdown();
-          if (deadline() <= Date.now()) { $('review').hidden = true; return; }
+          if (deadline() <= Date.now()) return;
         }
-        // Revisão e pagamento na mesma tela (14/12/2026): as instruções de check-in e a política ficam acima
-        // das formas de pagamento, sem o clique extra em "Continuar para pagamento". O contador já está correndo.
-        try {
-          bricks = new window.MercadoPago(cfg.publicKey, { locale: LOCALE }).bricks();
-          mountPayment().catch(function (e) { console.error(e); msg(T.loadError, 'error'); });
-        } catch (e) {
-          console.error(e);
-          msg(T.loadError, 'error');
-        }
+        if (resv.ask && resv.ask.length) askProfile(resv.ask, showPayment); else showPayment();
       })
       .catch(function (e) { console.error(e); msg(T.loadError, 'error'); });
   }
