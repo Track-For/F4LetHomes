@@ -632,3 +632,10 @@ Relatório: reserva UW01J, Pix aprovado, saldo de R$ 157,00 pendente na Stays. �
 - **Botão "Pedir cancelamento" da Stays:** só manda um pedido para a equipe e deixa a reserva ativa. Na branch `cancelamento-pelo-site`, o clique passou a abrir o aviso que leva à página nova (testado só no ambiente simulado).
 - **Dinheiro:** nada é devolvido sozinho. O Pix de R$ 70,30 precisa ser devolvido no Mercado Pago.
 - **Se o prazo do Pix mudar,** trocar também no e-mail `client_cancel_notify` (PT/EN/ES), que hoje diz 24 horas.
+
+## Cancelamento pelo site publicado (28/12, noite)
+
+- **No ar para todos os hóspedes**, com o OK do dono: branch `cancelamento-pelo-site` e variável `CANCEL_ENABLED` em Production na Vercel. Prazo do Pix: até 24 horas, como na política.
+- **Conferido no ar:** página em PT/EN/ES, recusa com dados errados e o aviso ao clicar em "Pedir cancelamento" (com um botão simulado na página real, porque a TO02J já estava cancelada).
+- **Desligar:** apagar `CANCEL_ENABLED` e publicar de novo, ou voltar à publicação anterior na Vercel.
+- **A `main` continua sem as mudanças de 28/12:** juntar a branch antes de qualquer push nela.
