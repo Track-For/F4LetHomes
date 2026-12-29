@@ -51,6 +51,14 @@
       if (i && !i.required) i.required = true;
     });
   }
+  // "Pedir cancelamento" da Stays só manda um pedido para a equipe e deixa a reserva ativa (visto na TO02J).
+  // O clique abre o aviso que leva à página de cancelamento, antes de a Stays agir.
+  document.addEventListener('click', function (e) {
+    var r = route();
+    if (!r || !e.target.closest || !e.target.closest('.btn-cancel-booking')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    show(r[1].toLowerCase(), r[2].toUpperCase());
+  }, true);
   function start() {
     requireNames();
     new MutationObserver(function (list) {

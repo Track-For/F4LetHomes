@@ -624,3 +624,11 @@ Relatório: reserva UW01J, Pix aprovado, saldo de R$ 157,00 pendente na Stays. �
 - **Defeito 2:** para quem já tem conta, o documento digitado no formulário da Stays não é guardado. Agora a página de pagamento pede CPF, RG ou passaporte quando falta, com conferência do CPF.
 - **Falta** ver o documento gravado numa pré-reserva real (não precisa pagar). O cadastro usado na TO02J ficou com nascimento em 2026.
 - O painel da Stays tem um campo "Profissão" no perfil, mas a API não o documenta; por isso a profissão fica na observação da reserva.
+
+## Cancelamento pelo site provado com a TO02J (28/12, 22:30), fora do ar de novo
+
+- **Ligado por cerca de 10 minutos** só para o teste (`vercel deploy --prod -e CANCEL_ENABLED=1`) e retirado em seguida. No ar está a branch `campos-obrigatorios`.
+- **Resultado:** e-mail errado foi recusado; com os dados certos, a reserva foi cancelada, 19 a 21/01 voltaram ao calendário do site, o painel mostra "Cancelado pelo hóspede no site" e o e-mail de cancelamento chegou.
+- **Botão "Pedir cancelamento" da Stays:** só manda um pedido para a equipe e deixa a reserva ativa. Na branch `cancelamento-pelo-site`, o clique passou a abrir o aviso que leva à página nova (testado só no ambiente simulado).
+- **Dinheiro:** nada é devolvido sozinho. O Pix de R$ 70,30 precisa ser devolvido no Mercado Pago.
+- **Se o prazo do Pix mudar,** trocar também no e-mail `client_cancel_notify` (PT/EN/ES), que hoje diz 24 horas.
