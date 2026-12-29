@@ -616,3 +616,11 @@ Relatório: reserva UW01J, Pix aprovado, saldo de R$ 157,00 pendente na Stays. �
 - **Desligado por padrão:** só funciona com `CANCEL_ENABLED=1` na Vercel.
 - **Testes:** 45 automáticos e tela em PT/EN/ES, com reservas simuladas. **Falta** provar com uma reserva real que a Stays libera as datas.
 - **Decidir com o Lucio antes de publicar:** prazo de devolução do Pix (a política promete até 24 h; em 28/12 ele falou em até 5 dias).
+
+## Reserva real TO02J (28/12, 22:18) e correções no ar
+
+- **Conferido na Stays:** Pix de R$ 70,30 pago, desconto de R$ 3,70, saldo zero, reserva confirmada; profissão, sexo e horários gravados; e-mails do prazo, do Pix e da confirmação recebidos.
+- **Defeito 1:** a página aceitou a data de hoje como nascimento. Agora exige 18 anos, e uma data de menor de idade já gravada é pedida de novo.
+- **Defeito 2:** para quem já tem conta, o documento digitado no formulário da Stays não é guardado. Agora a página de pagamento pede CPF, RG ou passaporte quando falta, com conferência do CPF.
+- **Falta** ver o documento gravado numa pré-reserva real (não precisa pagar). O cadastro usado na TO02J ficou com nascimento em 2026.
+- O painel da Stays tem um campo "Profissão" no perfil, mas a API não o documenta; por isso a profissão fica na observação da reserva.
