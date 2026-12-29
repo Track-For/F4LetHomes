@@ -532,6 +532,22 @@ test('cadastro: reserva paga, cancelada, de outro canal ou confirmada no meio do
   assert.equal(db.reservations.TESTE1.internalNote, undefined);
 });
 
+test('cadastro: data de hoje ou de menor de idade não vale, nem já gravada na Stays (TO02J)', async () => {
+  const iso = (y) => { const d = new Date(); d.setUTCFullYear(d.getUTCFullYear() - y); return d.toISOString().slice(0, 10); };
+  for (const birthDate of [iso(0), iso(17)]) assert.deepEqual((await post({ ...FULL, birthDate })).body.fields, ['birthDate']);
+  db.clients.C1.birthDate = iso(0);
+  assert.ok((await call(reservationApi, { query: { code: 'TESTE1' } })).body.ask.includes('birthDate'));
+  assert.equal((await post(FULL)).body.saved, true);
+  assert.equal(db.clients.C1.birthDate, '1990-02-28');
+});
+
+test('cadastro: documento aceita CPF válido, RG e passaporte', async () => {
+  assert.deepEqual((await post({ ...FULL, docNumber: '529.982.247-24' })).body.fields, ['docNumber']);
+  assert.deepEqual((await post({ ...FULL, docType: 'cnh' })).body.fields, ['docType']);
+  assert.equal((await post({ ...FULL, docType: 'id', docNumber: 'MG-12.345.678' })).body.saved, true);
+  assert.deepEqual(db.clients.C1.documents, [{ type: 'id', numb: 'MG-12.345.678' }]);
+});
+
 // ---------- cancelamento pelo hóspede (28/12/2026) ----------
 const cancelApi = (await import('../api/cancel.js')).default;
 const ID = { email: ' Hospede@Exemplo.com ', phone: '(62) 99999-0000', confirm: true };
@@ -586,18 +602,4 @@ test('cancelar: só diz que cancelou depois de ler de volta', async () => {
   // A Stays cancelou, mas a resposta se perdeu.
   stays._mockHook((method, path, body) => { if (method === 'PATCH' && body.type === 'canceled') { db.reservations.TESTE1.type = 'canceled'; throw new Error('resposta perdida'); } });
   assert.deepEqual((await cancel()).body, { canceled: true });
-test('cadastro: data de hoje ou de menor de idade não vale, nem já gravada na Stays (TO02J)', async () => {
-  const iso = (y) => { const d = new Date(); d.setUTCFullYear(d.getUTCFullYear() - y); return d.toISOString().slice(0, 10); };
-  for (const birthDate of [iso(0), iso(17)]) assert.deepEqual((await post({ ...FULL, birthDate })).body.fields, ['birthDate']);
-  db.clients.C1.birthDate = iso(0);
-  assert.ok((await call(reservationApi, { query: { code: 'TESTE1' } })).body.ask.includes('birthDate'));
-  assert.equal((await post(FULL)).body.saved, true);
-  assert.equal(db.clients.C1.birthDate, '1990-02-28');
-});
-
-test('cadastro: documento aceita CPF válido, RG e passaporte', async () => {
-  assert.deepEqual((await post({ ...FULL, docNumber: '529.982.247-24' })).body.fields, ['docNumber']);
-  assert.deepEqual((await post({ ...FULL, docType: 'cnh' })).body.fields, ['docType']);
-  assert.equal((await post({ ...FULL, docType: 'id', docNumber: 'MG-12.345.678' })).body.saved, true);
-  assert.deepEqual(db.clients.C1.documents, [{ type: 'id', numb: 'MG-12.345.678' }]);
 });
