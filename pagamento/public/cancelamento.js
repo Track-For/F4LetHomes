@@ -59,8 +59,22 @@
     e.preventDefault(); e.stopImmediatePropagation();
     show(r[1].toLowerCase(), r[2].toUpperCase());
   }, true);
+  // Página de contato: é do sistema da Stays, sem campo de SEO, e sai com a descrição vazia (28/12/2026).
+  var CONTACT = {
+    pt: 'Fale com a 4let Homes sobre reservas por temporada em Natal, São Miguel do Gostoso, Cerro Corá, Belo Horizonte e Praia Grande. Atendimento por WhatsApp, e-mail ou formulário.',
+    en: 'Contact 4let Homes about short-term rentals in Natal, São Miguel do Gostoso, Cerro Corá, Belo Horizonte and Praia Grande. Reach us by WhatsApp, email or contact form.',
+    es: 'Habla con 4let Homes sobre alquileres de temporada en Natal, São Miguel do Gostoso, Cerro Corá, Belo Horizonte y Praia Grande. Atención por WhatsApp, correo o formulario.'
+  };
+  function describeContact() {
+    var m = location.pathname.match(/^\/(pt|en|es)\/contact\/?$/i);
+    if (!m) return;
+    document.querySelectorAll('meta[name="description"],meta[property="og:description"]').forEach(function (t) {
+      if (!t.content) t.content = CONTACT[m[1].toLowerCase()];
+    });
+  }
   function start() {
     requireNames();
+    describeContact();
     new MutationObserver(function (list) {
       requireNames();
       list.forEach(function (m) { if (m.type === 'characterData') check(m.target); else m.addedNodes.forEach(check); });

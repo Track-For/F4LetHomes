@@ -639,3 +639,14 @@ Relatório: reserva UW01J, Pix aprovado, saldo de R$ 157,00 pendente na Stays. �
 - **Conferido no ar:** página em PT/EN/ES, recusa com dados errados e o aviso ao clicar em "Pedir cancelamento" (com um botão simulado na página real, porque a TO02J já estava cancelada).
 - **Desligar:** apagar `CANCEL_ENABLED` e publicar de novo, ou voltar à publicação anterior na Vercel.
 - **A `main` continua sem as mudanças de 28/12:** juntar a branch antes de qualquer push nela.
+
+## Seis ajustes no site e no painel (28/12, noite, com o OK do Luiz)
+
+- **Home, card do Réveillon:** venceria em 29/12. Agora é "Férias de janeiro · Verão em Natal", sem data fixa, para não vencer nem cair em busca vazia (Natal tinha 0 ou 1 acomodação livre nos períodos de janeiro testados). Editor do site → Hotsites → Homepage, último bloco HTML. Backup: `nova-home/home-no-ar-2026-12-28-backup.html` (página inteira).
+- **Home, campo de destino:** "Todos os destinos · All · Todos" passou a sair só no idioma da página (atributos `data-en`/`data-es` e uma linha no script do bloco).
+- **Página de contato:** é do sistema e não tem campo de SEO. A descrição (PT/EN/ES) entra por `pagamento/public/cancelamento.js`, porque o head_section só tem 179 caracteres livres. Vale para quem executa JavaScript, como o Google; a prévia de link no WhatsApp continua sem texto.
+- **Política de Privacidade (PT/EN/ES):** "sexo" na lista de dados do hóspede principal; data de atualização 28/12/2026.
+- **E-mail "hósp. reserva incompleta"** (`booking_confirmation_status`): reescrito em PT/EN/ES, com botão de pagamento, 15 minutos e WhatsApp. Também sai para pré-reserva criada pela equipe, por isso cita "outro prazo combinado". **Cada idioma é salvo separadamente** (abrir a aba e clicar em Salvar). Desfazer = "Carregar modelo padrão". Arquivos: `emails/booking_confirmation_status-{pt,en,es}.*`.
+- **Logo dos impressos** (`/i/customimages`): logo da 4let no lugar da imagem de teste. Arquivo `identidade/logo-4let-impressos.png`; anterior em `identidade/logo-impressos-anterior-placeholder.png`.
+- **Ainda com imagem de teste na mesma tela:** logo da empresa, versão mobile e telas internas.
+- **GTM vazio:** o contêiner `GTM-KZJXDS2W` está no site sem nenhuma tag, então nada vai para o GA4. Fora do contrato.

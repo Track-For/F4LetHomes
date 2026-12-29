@@ -1,0 +1,1 @@
+{{agency_name}} | Solo falta el pago de tu reserva {{reserve_id}}
