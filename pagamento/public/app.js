@@ -13,7 +13,8 @@
       pfLead: 'São dados do hóspede principal, exigidos para a hospedagem. Os dos acompanhantes ficam para o check-in.',
       pfSend: 'Continuar para o pagamento', pfSending: 'Salvando...', pfPrivacy: 'Como a 4let cuida dos seus dados',
       pfFix: 'Confira os campos marcados para continuar.', pfRequired: 'Preencha este campo.', pfZip: 'O CEP tem 8 números.', pfPick: 'Escolha', pfOptional: ' (opcional)',
-      pf: { profession: 'Profissão', gender: 'Sexo', birthDate: 'Data de nascimento', arrival: 'Chegada prevista', departure: 'Saída prevista', country: 'País', zip: 'CEP', zipAny: 'Código postal', street: 'Endereço', number: 'Número', additional: 'Complemento', region: 'Bairro', city: 'Cidade', state: 'Estado (UF)', stateAny: 'Estado ou província' },
+      pf: { profession: 'Profissão', docType: 'Documento', docNumber: 'Número do documento', gender: 'Sexo', birthDate: 'Data de nascimento', arrival: 'Chegada prevista', departure: 'Saída prevista', country: 'País', zip: 'CEP', zipAny: 'Código postal', street: 'Endereço', number: 'Número', additional: 'Complemento', region: 'Bairro', city: 'Cidade', state: 'Estado (UF)', stateAny: 'Estado ou província' },
+      pfDoc: { cpf: 'CPF', id: 'RG', passport: 'Passaporte' }, pfAdult: 'O hóspede principal precisa ter 18 anos ou mais.', pfDocBad: 'Confira o número do documento.',
       pfGender: { f: 'Feminino', m: 'Masculino', na: 'Prefiro não informar' },
       slow: 'Seu pagamento foi aprovado e suas datas estão guardadas. A confirmação está demorando um pouco mais. Não pague de novo: a confirmação chega por e-mail.',
       contact: 'Falar com a 4let Homes', contactText: function (c) { return 'Olá! Paguei a reserva ' + c + ' e quero acompanhar a confirmação.'; },
@@ -51,7 +52,8 @@
       pfLead: 'These are the main guest details required for the stay. Other guests can give theirs at check-in.',
       pfSend: 'Continue to payment', pfSending: 'Saving...', pfPrivacy: 'How 4let handles your data',
       pfFix: 'Check the highlighted fields to continue.', pfRequired: 'Fill in this field.', pfZip: 'A Brazilian CEP has 8 digits.', pfPick: 'Choose', pfOptional: ' (optional)',
-      pf: { profession: 'Occupation', gender: 'Sex', birthDate: 'Date of birth', arrival: 'Arrival time', departure: 'Departure time', country: 'Country', zip: 'Postal code (CEP)', zipAny: 'Postal code', street: 'Street address', number: 'Number', additional: 'Apartment, unit', region: 'Neighborhood', city: 'City', state: 'State (UF)', stateAny: 'State or province' },
+      pf: { profession: 'Occupation', docType: 'ID document', docNumber: 'Document number', gender: 'Sex', birthDate: 'Date of birth', arrival: 'Arrival time', departure: 'Departure time', country: 'Country', zip: 'Postal code (CEP)', zipAny: 'Postal code', street: 'Street address', number: 'Number', additional: 'Apartment, unit', region: 'Neighborhood', city: 'City', state: 'State (UF)', stateAny: 'State or province' },
+      pfDoc: { cpf: 'CPF (Brazil)', id: 'National ID', passport: 'Passport' }, pfAdult: 'The main guest must be 18 or older.', pfDocBad: 'Check the document number.',
       pfGender: { f: 'Female', m: 'Male', na: 'Prefer not to say' },
       slow: 'Your payment was approved and your dates are held. The confirmation is taking a little longer. Please do not pay again: you will get the confirmation by e-mail.',
       contact: 'Contact 4let Homes', contactText: function (c) { return 'Hello! I paid for booking ' + c + ' and would like to follow the confirmation.'; },
@@ -89,7 +91,8 @@
       pfLead: 'Son los datos del huésped principal, exigidos para el alojamiento. Los de los acompañantes quedan para el check-in.',
       pfSend: 'Continuar al pago', pfSending: 'Guardando...', pfPrivacy: 'Cómo cuida 4let tus datos',
       pfFix: 'Revisa los campos marcados para continuar.', pfRequired: 'Completa este campo.', pfZip: 'El CEP tiene 8 números.', pfPick: 'Elige', pfOptional: ' (opcional)',
-      pf: { profession: 'Profesión', gender: 'Sexo', birthDate: 'Fecha de nacimiento', arrival: 'Llegada prevista', departure: 'Salida prevista', country: 'País', zip: 'Código postal (CEP)', zipAny: 'Código postal', street: 'Dirección', number: 'Número', additional: 'Piso, departamento', region: 'Barrio', city: 'Ciudad', state: 'Estado (UF)', stateAny: 'Estado o provincia' },
+      pf: { profession: 'Profesión', docType: 'Documento', docNumber: 'Número del documento', gender: 'Sexo', birthDate: 'Fecha de nacimiento', arrival: 'Llegada prevista', departure: 'Salida prevista', country: 'País', zip: 'Código postal (CEP)', zipAny: 'Código postal', street: 'Dirección', number: 'Número', additional: 'Piso, departamento', region: 'Barrio', city: 'Ciudad', state: 'Estado (UF)', stateAny: 'Estado o provincia' },
+      pfDoc: { cpf: 'CPF (Brasil)', id: 'Documento de identidad', passport: 'Pasaporte' }, pfAdult: 'El huésped principal debe tener 18 años o más.', pfDocBad: 'Revisa el número del documento.',
       pfGender: { f: 'Femenino', m: 'Masculino', na: 'Prefiero no informar' },
       slow: 'Tu pago fue aprobado y tus fechas están guardadas. La confirmación está tardando un poco más. No pagues de nuevo: la confirmación llegará por correo electrónico.',
       contact: 'Hablar con 4let Homes', contactText: function (c) { return '¡Hola! Pagué la reserva ' + c + ' y quiero seguir la confirmación.'; },
@@ -438,13 +441,17 @@
     if (has('profession')) field('profession', has('gender') ? 'half' : '', { max: 60, auto: 'organization-title' });
     if (has('gender')) field('gender', 'half', { options: Object.keys(T.pfGender).map(function (k) { return [k, T.pfGender[k]]; }) });
     if (has('birthDate')) field('birthDate', '', { type: 'date', auto: 'bday' });
+    if (has('document')) {
+      field('docType', 'half', { options: Object.keys(T.pfDoc).map(function (k) { return [k, T.pfDoc[k]]; }) });
+      field('docNumber', 'half', { max: 30 });
+    }
     if (has('address')) addressFields();
     if (has('arrival')) field('arrival', 'half', { type: 'time' });
     if (has('departure')) field('departure', 'half', { type: 'time' });
     $('privacy').href = ((cfg && cfg.siteUrl) || 'https://www.f4let.com') + '/' + lang + '/politica-de-privacidade';
     form.hidden = false;
     function showErrors(names) {
-      names.forEach(function (n) { fieldError(n, n === 'zip' && $('pf-zip') && $('pf-zip').value ? T.pfZip : T.pfRequired); });
+      names.forEach(function (n) { var el = $('pf-' + n), typed = el && el.value; fieldError(n, typed && { zip: T.pfZip, birthDate: T.pfAdult, docNumber: T.pfDocBad }[n] || T.pfRequired); });
       $('profile-error').textContent = T.pfFix; $('profile-error').hidden = false;
       var first = form.querySelector('[aria-invalid="true"]'); if (first) first.focus();
     }
@@ -455,6 +462,7 @@
       var bad = els.filter(function (el) {
         var val = el.value.trim();
         if (el.name === 'zip' && $('pf-country').value === 'BR' && val.replace(/\D/g, '').length !== 8) return true;
+        if (el.name === 'birthDate' && val) { var b = new Date(val + 'T12:00:00'); b.setFullYear(b.getFullYear() + 18); if (!(b <= new Date())) return true; }
         if (el.name === 'state' && $('pf-country').value === 'BR' && UFS.indexOf(val.toUpperCase()) < 0) return true;
         return el.required && !val || !el.checkValidity();
       }).map(function (el) { return el.name; });
